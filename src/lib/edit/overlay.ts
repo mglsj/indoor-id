@@ -110,6 +110,12 @@ export interface OverlayOptions {
 	readonly zoom: number;
 	/** The drawn nodes in view on the shown level, for the junctions (asked from zoom 18). */
 	readonly nodesInView?: () => Iterable<{ readonly id: NodeId }>;
+	/**
+	 * Whether a node is drawn on the shown level (`StoredFeatures.nodeOnLevel`). A way without
+	 * a level, such as a building, can hold a door on another level: that vertex isn't shown,
+	 * so a click there picks what the shown level has, not the door below.
+	 */
+	readonly onLevel?: (id: NodeId) => boolean;
 }
 
 /** Junctions in view are shown from this zoom. */
@@ -121,7 +127,7 @@ const TILE_SIZE = 512;
 
 export function overlayFeatures(
 	graph: Graph,
-	{ selected, hover, hoverAt, zoom, nodesInView }: OverlayOptions,
+	{ selected, hover, hoverAt, zoom, nodesInView, onLevel }: OverlayOptions,
 ): FeatureCollection<OverlayFeature["geometry"], OverlayProperties> {
 	const features: OverlayFeature[] = [];
 	const vertices = new Set<NodeId>();
@@ -221,6 +227,7 @@ export function overlayFeatures(
 		const node = graph.entity(id);
 		if (node?.type !== "node") continue;
 		const mark = markOf(id);
+		if (onLevel && !mark && !onLevel(id)) continue;
 		features.push({
 			type: "Feature",
 			geometry: { type: "Point", coordinates: position(node.loc) },

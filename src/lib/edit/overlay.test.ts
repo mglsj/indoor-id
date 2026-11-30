@@ -96,6 +96,18 @@ describe("overlayFeatures", () => {
 		expect(roles(graph(), { nodesInView, zoom: 17 })).toEqual({});
 	});
 
+	it("leaves out the vertices on another level, unless selected or hovered", () => {
+		const onLevel = (id: string) => id !== "n2";
+		expect(roles(graph(), { hover: "w1", onLevel }).vertex).toEqual([
+			"n1",
+			"n3*",
+			"n4",
+		]);
+		expect(roles(graph(), { selected: ["n2"], onLevel }).vertex).toContain(
+			"n2*",
+		);
+	});
+
 	it("draws a relation's untagged members as lines, with their vertices", () => {
 		const g = graph()
 			.replace(way("w1", ["n1", "n2", "n3", "n4", "n1"]))

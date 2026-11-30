@@ -58,6 +58,12 @@ export interface StoredFeatures {
 	 */
 	nodesNear(extent: Extent, level: number): { id: NodeId; loc: Loc }[];
 	/**
+	 * Whether a node is drawn on `level`: false only for a node drawn as a feature of its own
+	 * (a door, a point) whose levels leave `level` out. A door on level 0 in a facade is a node
+	 * of the building too, which has no level, but it is not on level 1.
+	 */
+	nodeOnLevel(id: NodeId, level: number): boolean;
+	/**
 	 * The sides of the features drawn on `level` (or without a level) crossing `extent`, once
 	 * each whichever ways share them: what a vertex can snap onto.
 	 */
@@ -191,17 +197,26 @@ export class FeatureStore {
 		const segmentIndex = this.#segmentIndex;
 		const levelIndex = this.#levelIndex;
 		const containerIndex = this.#containerIndex;
+		const drafts = this.#drafts;
+		const nodeOnLevel = (id: NodeId, level: number) => {
+			const levels = drafts.get(id)?.levels;
+			return !levels || isOnLevel(levels, level);
+		};
 		const result: StoredFeatures = {
 			nodesNear(extent, level) {
 				const found = new Map<NodeId, Loc>();
 				const hits = nodeIndex.search(extent);
 				for (const node of hits) {
-					if (!node.levels || isOnLevel(node.levels, level)) {
+					if (
+						(!node.levels || isOnLevel(node.levels, level)) &&
+						nodeOnLevel(node.id, level)
+					) {
 						found.set(node.id, node.loc);
 					}
 				}
 				return [...found].map(([id, loc]) => ({ id, loc }));
 			},
+			nodeOnLevel,
 			segmentsNear(extent, level) {
 				const found = new Map<string, Segment>();
 				for (const { way, a, b, levels } of segmentIndex.search(extent)) {
