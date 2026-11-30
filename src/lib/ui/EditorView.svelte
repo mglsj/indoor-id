@@ -893,6 +893,7 @@
 											? editor.features.nodesNear(extent, level)
 											: [];
 									},
+									onLevel: (id) => editor.features.nodeOnLevel(id, level),
 								}).features,
 								...floorFeature(editor.floor?.rings),
 								...cutFeature(cut),

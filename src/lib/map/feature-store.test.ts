@@ -221,6 +221,24 @@ describe("StoredFeatures.nodesNear: nodes to snap to, on the shown level", () =>
 		expect(near).toEqual([{ id: "n13", loc: [1, 1] }]);
 	});
 
+	it("leaves out a door on another level that a way without a level also holds", () => {
+		// A door on level 0 in the facade of a building, which has no level.
+		const g = graph()
+			.replace(node("n51", {}, [30, 30]))
+			.replace(node("n52", { door: "yes", level: "0" }, [31, 30]))
+			.replace(node("n53", {}, [32, 30]))
+			.replace(way("w5", ["n51", "n52", "n53"], { building: "yes" }));
+		const store = new FeatureStore();
+		const facade = { west: 29, south: 29, east: 33, north: 31 };
+		expect(ids(store, g, 0, facade)).toEqual(["n51", "n52", "n53"]);
+		expect(ids(store, g, 1, facade)).toEqual(["n51", "n53"]);
+		const features = store.update(g);
+		expect(features.nodeOnLevel("n52", 0)).toBe(true);
+		expect(features.nodeOnLevel("n52", 1)).toBe(false);
+		// An untagged node isn't a feature: it is on the levels of its ways.
+		expect(features.nodeOnLevel("n51", 1)).toBe(true);
+	});
+
 	it("follows edits: a moved node, a way moved to another level", () => {
 		const store = new FeatureStore();
 		const start = graph();
