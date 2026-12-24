@@ -413,6 +413,56 @@ describe("EditHistory.save and restore: autosaved edits back over newer download
 	});
 });
 
+describe("EditHistory.outdated: edits based on older versions than the server's", () => {
+	const newer = (tags: Record<string, string>) => ({
+		...node("n1", tags, [2.35, 48.85]),
+		version: 2,
+	});
+
+	it("lists an edited feature restored over a newer download", () => {
+		const before = benches();
+		before.setTags("n1", { amenity: "bench", name: "Mine" });
+		const saved = JSON.parse(JSON.stringify(before.save()));
+
+		const history = new EditHistory(Graph.fromEntities([]));
+		history.merge([newer({ amenity: "bench", name: "Theirs" })]);
+		expect(history.outdated).toEqual([]);
+		history.restore(saved);
+		expect(history.outdated).toEqual(["n1"]);
+	});
+
+	it("lists an edited feature downloaded again in a newer version, until undone", () => {
+		const history = benches();
+		history.setTags("n2", { amenity: "bench", backrest: "yes" });
+		history.merge([newer({ amenity: "bench", name: "Theirs" })]);
+		// n1 wasn't edited: its newer version is simply taken.
+		expect(history.outdated).toEqual([]);
+		history.setTags("n1", { amenity: "bench", name: "Mine" });
+		history.merge([{ ...newer({ amenity: "bench" }), version: 3 }]);
+		expect(history.outdated).toEqual(["n1"]);
+		history.undo();
+		expect(history.outdated).toEqual([]);
+	});
+
+	it("forgets them once the server's versions are merged in, or a new history starts", () => {
+		const history = benches();
+		history.setTags("n1", { amenity: "bench", name: "Mine" });
+		history.merge([newer({ amenity: "bench", name: "Theirs" })]);
+		expect(history.outdated).toEqual(["n1"]);
+		history.rebase(
+			[newer({ amenity: "bench", name: "Theirs" })],
+			[],
+			(g) => g,
+			msg("undo_merge_remote"),
+		);
+		expect(history.outdated).toEqual([]);
+
+		history.merge([{ ...newer({}), version: 5 }]);
+		history.reset(Graph.fromEntities([]));
+		expect(history.outdated).toEqual([]);
+	});
+});
+
 describe("EditHistory: what Undo and Redo do (A.6)", () => {
 	it("names the step Undo takes back, and the one Redo does again", () => {
 		const history = benches();

@@ -1954,6 +1954,13 @@
 		{#if dragHint}
 			{@render statusNote("drag-hint", t(dragHint))}
 		{/if}
+		<!-- Edits restored over newer data, or someone else's edit downloaded since (R7.3). -->
+		{#if editor.history.outdated.length > 0 && !drawing && !dragHint}
+			{@render statusNote(
+				"outdated-edits",
+				t(msg("outdated_edits", { count: editor.history.outdated.length })),
+			)}
+		{/if}
 	{/snippet}
 
 	<!-- Entering and leaving a building happen in one spot, the bottom middle (A.2). -->

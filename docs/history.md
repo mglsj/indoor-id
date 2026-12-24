@@ -2295,3 +2295,21 @@ Asked 2026-12-24: the items still open in plan.md and the audit reports.
 - The Floor plans pane (`FloorPlansPanel` with `PlanFiles`, `PlanList`, `PlanTools` and the
   PDF page dialog) is imported when first opened. The plans on the map, their store and
   worker load as before. The editor route's chunk went from 483 KB to 342 KB (raw).
+
+### R7.3: Uploads and checks left from P5.4b and W3 — S–M — done
+
+- **Edits based on older versions.** `EditHistory.outdated` lists the edited features the
+  server has a newer version of (a restore over a newer download, or someone else's edit
+  downloaded since: `History.merge`'s conflicts), less the edits undone since; a rebase that
+  takes their versions, or a new history, clears them. The editor says so at the bottom of the
+  map (`outdated_edits`): saving merges their changes first.
+- **Downloaded again after a merge.** An upload whose rebase took newer versions forgets the
+  tiles downloaded (`MapLoader.invalidate`) and downloads the last area again, so what they
+  changed around the edits comes in too.
+- **A wall line over a wall area with no shared node.** `Outlines` also indexes wall rings
+  (closed `indoor=wall` + `area=yes` ways and the ways of wall multipolygons,
+  `wallsWithin`), so `wall-twice` finds an area by position as well as by a shared node, and
+  the validator checks a line again when an area moves over or off it.
+- **The pre-upload check in the background.** `validation/upload-issues.ts` turns
+  `uploadProblems` into `upload-problem` errors (blocking), checked with the edits' other
+  issues in idle time; a new untagged way is left to `missing-tags`, which has a fix.

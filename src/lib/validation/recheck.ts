@@ -12,6 +12,7 @@ import { type Levels, parseLevels } from "#lib/levels/levels.ts";
 import type { Entity, Loc, Node, NodeId, Way } from "#lib/osm/entity.ts";
 import {
 	distanceToLine,
+	extentOf,
 	isClosed,
 	local,
 	midpoint,
@@ -29,7 +30,7 @@ export function recheckIssues(
 	outlines: Outlines,
 ): Issue[] {
 	return [
-		...wallTwice(graph, entity),
+		...wallTwice(graph, entity, outlines),
 		...jitter(graph, entity),
 		...doorOnSide(graph, entity, outlines),
 		...highwayRing(graph, entity),
@@ -124,15 +125,19 @@ const WALL_KEYS = [
 /**
  * A wall line lying on the outline of a wall area (`indoor=wall` + `area=yes`, or a wall
  * multipolygon) on the same levels (osm-simple3d-editor `ea67cb1`): one wall mapped twice. The
- * area is found through a node they share, as drawing along a wall snaps to it. The fix removes
- * the line's wall keys, deleting it when nothing else is left.
+ * area is found through a node they share, as drawing along a wall snaps to it, or by position
+ * (R7.3: a copy drawn with no shared node). The fix removes the line's wall keys, deleting it
+ * when nothing else is left.
  */
-function wallTwice(graph: Graph, entity: Entity): Issue[] {
+function wallTwice(graph: Graph, entity: Entity, outlines: Outlines): Issue[] {
 	if (entity.type !== "way" || !isWallLine(entity)) return [];
 	const locs = wayLocs(graph, entity);
 	if (locs.length !== entity.nodes.length || locs.length < 2) return [];
 	const levels = featureLevels(entity.tags);
-	const area = wallAreasAround(graph, entity).find(
+	const area = [
+		...wallAreasAround(graph, entity),
+		...wallAreasOver(outlines, entity.id, locs),
+	].find(
 		({ rings, levels: other }) =>
 			overlap(levels, other) && runsAlong(locs, rings),
 	);
@@ -192,6 +197,34 @@ function wallAreasAround(graph: Graph, line: Way): WallArea[] {
 				});
 			}
 		}
+	}
+	return [...found.values()];
+}
+
+/** The wall areas whose rings come near `line`, by position, each with all its rings found. */
+function wallAreasOver(
+	outlines: Outlines,
+	id: string,
+	line: readonly Loc[],
+): WallArea[] {
+	const extent = extentOf(line);
+	if (!extent) return [];
+	// About ON_OUTLINE around the line, in degrees (a little more off the equator).
+	const margin = (ON_OUTLINE * 2) / 111_000;
+	const found = new Map<string, WallArea>();
+	for (const wall of outlines.wallsWithin({
+		west: extent.west - margin,
+		south: extent.south - margin,
+		east: extent.east + margin,
+		north: extent.north + margin,
+	})) {
+		if (wall.id === id) continue;
+		const known = found.get(wall.id);
+		found.set(wall.id, {
+			id: wall.id,
+			rings: [...(known?.rings ?? []), wall.ring],
+			levels: wall.levels,
+		});
 	}
 	return [...found.values()];
 }

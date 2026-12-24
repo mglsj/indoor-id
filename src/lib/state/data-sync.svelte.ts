@@ -23,6 +23,7 @@ import { MessageError, msg, t } from "#lib/i18n/messages.ts";
 import type { Entity, EntityId, RelationId } from "#lib/osm/entity.ts";
 import type { Tags } from "#lib/osm/tags.ts";
 import { type UploadProblem, uploadProblems } from "#lib/osm/upload-check.ts";
+import { problemMessage } from "#lib/validation/upload-issues.ts";
 import type { EditHistory } from "./edit-history.svelte.ts";
 import type { Selection } from "./selection.svelte.ts";
 
@@ -88,6 +89,10 @@ export class DataSync {
 	#uploading: Promise<unknown> | null = null;
 	/** Bumped by each upload that started a new history. */
 	#generation = 0;
+	/** The last area asked for, downloaded again after a merge of someone else's edits. */
+	#lastArea: Bbox | null = null;
+	/** Set by an upload's rebase that took the server's newer versions. */
+	#merged = false;
 
 	constructor({
 		api,
@@ -125,6 +130,7 @@ export class DataSync {
 	 * when part of it is out of view. Tiles already downloaded aren't downloaded again.
 	 */
 	async loadArea(bounds: Bbox): Promise<void> {
+		this.#lastArea = bounds;
 		this.#loads++;
 		this.status = { kind: "loading" };
 		const result = await this.#loader.load(bounds);
@@ -194,6 +200,12 @@ export class DataSync {
 			this.#uploading = null;
 			this.#history.unlock();
 			this.#loader.resume();
+			// Someone else edited here: what they changed around the edits comes in too (R7.3).
+			if (this.#merged && this.#lastArea) {
+				this.#merged = false;
+				this.#loader.invalidate();
+				void this.loadArea(this.#lastArea);
+			}
 		}
 	}
 
@@ -263,6 +275,7 @@ export class DataSync {
 
 	/** Applies a rebase to the history, with the nodes and members its server data needs. */
 	async #apply({ server, gone, action }: Rebase): Promise<void> {
+		if (server.length > 0 || gone.length > 0) this.#merged = true;
 		const graph = this.#history.graph;
 		const missing = missingChildren(graph, server);
 		const children: Current[] =
@@ -302,27 +315,7 @@ function mayHaveApplied(error: OsmApiError): boolean {
 
 /** The first few problems of an upload, in words. */
 function describeProblems(problems: readonly UploadProblem[]): string {
-	const shown = problems.slice(0, 3).map((p) => {
-		const other = p.other ?? "";
-		switch (p.kind) {
-			case "twice":
-				return t(msg("upload_problem_twice", { id: p.id }));
-			case "refers-to-deleted":
-				return t(msg("upload_problem_refers_to_deleted", { id: p.id, other }));
-			case "refers-to-missing":
-				return t(msg("upload_problem_refers_to_missing", { id: p.id, other }));
-			case "short-way":
-				return t(msg("upload_problem_short_way", { id: p.id }));
-			case "repeated-node":
-				return t(msg("upload_problem_repeated_node", { id: p.id, other }));
-			case "untagged-way":
-				return t(msg("upload_problem_untagged_way", { id: p.id }));
-			case "still-used":
-				return t(msg("upload_problem_still_used", { id: p.id, other }));
-			default:
-				return p.kind satisfies never;
-		}
-	});
+	const shown = problems.slice(0, 3).map((p) => t(problemMessage(p)));
 	const more = problems.length - shown.length;
 	return [...shown, ...(more > 0 ? [`+${more}`] : [])].join("; ");
 }

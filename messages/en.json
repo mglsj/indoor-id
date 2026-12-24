@@ -68,6 +68,16 @@
 			}
 		}
 	],
+	"outdated_edits": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "A feature you edited was changed on OpenStreetMap since. Saving merges their changes first.",
+				"countPlural=*": "{count} features you edited were changed on OpenStreetMap since. Saving merges their changes first."
+			}
+		}
+	],
 	"undo_add_line": "Add a line",
 	"undo_add_area": "Add an area",
 	"undo_delete": "Delete a feature",

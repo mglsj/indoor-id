@@ -53,7 +53,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | P6     | Parity and polish                          | Done           |
 | A      | Accessibility and layout (Nov. audit)      | Done           |
 | R6     | Fixes from the 2026-11-25 code audit       | Done           |
-| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.2 done |
+| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.3 done |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later          |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -297,9 +297,8 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
 - ~~**R7.1, the code audit's small nits (L3)**~~: done ✅ (2026-12-24); see "R7" in
   [docs/history.md](docs/history.md).
 - ~~**R7.2, performance**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
-- **R7.3, uploads and checks:** a warning after a restore whose edits are based on versions
-  older than the server's, re-downloading the area after a merge, a wall line drawn over a
-  wall area, and the pre-upload check run in the background.
+- ~~**R7.3, uploads and checks**~~: done ✅ (2026-12-24); see "R7" in
+  [docs/history.md](docs/history.md).
 - **R7.4, drawing:** the level above shown while drawing a flight of stairs, and the point
   tool making a window on a wall.
 - **R7.5, viewer:** `name:<locale>` labels in the UI's language.
