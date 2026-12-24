@@ -51,7 +51,17 @@ export class EditAutosave {
 			this.changed();
 			return;
 		}
-		const count = restoreHistory(edits.history).graph.changeCount();
+		let count: number;
+		try {
+			count = restoreHistory(edits.history).graph.changeCount();
+		} catch (error) {
+			// Edits this version can't read (a newer one's, a damaged record) are left where
+			// they are; this tab saves its own as usual (R8, B2).
+			warn(undefined)(error);
+			this.#ready = true;
+			this.changed();
+			return;
+		}
 		if (count === 0) {
 			await this.#claim(edits, false);
 			return;

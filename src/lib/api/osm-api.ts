@@ -65,7 +65,17 @@ export interface OsmApiOptions {
 	/** Value of the `created_by` changeset tag. */
 	readonly createdBy: string;
 	readonly fetch?: typeof fetch;
+	/**
+	 * Milliseconds before a request that hasn't answered is given up as a network failure (R8,
+	 * B1): a stalled connection otherwise holds the download queue or the upload for minutes.
+	 */
+	readonly timeouts?: { readonly read?: number; readonly upload?: number };
 }
+
+/** A read (a map area, entities, a changeset) given up after a minute. */
+const READ_TIMEOUT = 60_000;
+/** The diff upload, which the server may take long to apply, after five. */
+const UPLOAD_TIMEOUT = 300_000;
 
 export class OsmApi {
 	readonly #baseUrl: string;
@@ -78,7 +88,12 @@ export class OsmApi {
 		this.#getToken = options.getToken;
 		this.#createdBy = options.createdBy;
 		this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+		this.#readTimeout = options.timeouts?.read ?? READ_TIMEOUT;
+		this.#uploadTimeout = options.timeouts?.upload ?? UPLOAD_TIMEOUT;
 	}
+
+	readonly #readTimeout: number;
+	readonly #uploadTimeout: number;
 
 	/** Downloads every entity in an area (the API limits its size and node count). */
 	async loadMap(bbox: Bbox): Promise<Entity[]> {
@@ -140,22 +155,7 @@ export class OsmApi {
 		if (!graph.hasChanges()) throw new Error("Nothing to upload");
 		const token = this.#getToken();
 		if (!token) throw new OsmApiError("You need to log in to upload", "auth");
-		if (retryOf !== undefined) {
-			const change = await this.#request(
-				"GET",
-				`/changeset/${retryOf}/download`,
-				undefined,
-				token,
-			);
-			if (/<(create|modify|delete)\b/.test(change)) {
-				throw new OsmApiError(
-					`Changeset ${retryOf} already holds the upload`,
-					"uploaded",
-					undefined,
-					retryOf,
-				);
-			}
-		}
+		if (retryOf !== undefined) await this.checkRetry(retryOf);
 
 		const created = await this.#request(
 			"PUT",
@@ -179,6 +179,7 @@ export class OsmApi {
 				`/changeset/${changesetId}/upload`,
 				buildOsmChange(graph, changesetId),
 				token,
+				this.#uploadTimeout,
 			);
 			const timestamp = new Date().toISOString().replace(/\.\d+Z$/, "Z");
 			return {
@@ -207,6 +208,29 @@ export class OsmApi {
 		}
 	}
 
+	/**
+	 * Before a retry: throws an error of kind `uploaded` when the changeset of the upload that
+	 * failed holds changes (that upload went through, only its answer was lost).
+	 */
+	async checkRetry(changesetId: number): Promise<void> {
+		const token = this.#getToken();
+		if (!token) throw new OsmApiError("You need to log in to upload", "auth");
+		const change = await this.#request(
+			"GET",
+			`/changeset/${changesetId}/download`,
+			undefined,
+			token,
+		);
+		if (/<(create|modify|delete)\b/.test(change)) {
+			throw new OsmApiError(
+				`Changeset ${changesetId} already holds the upload`,
+				"uploaded",
+				undefined,
+				changesetId,
+			);
+		}
+	}
+
 	#changesetXml(tags: Tags): string {
 		const all: Tags = { created_by: this.#createdBy, ...tags };
 		const xmlTags = Object.entries(all)
@@ -221,6 +245,7 @@ export class OsmApi {
 		path: string,
 		body?: string,
 		token?: string,
+		timeout = this.#readTimeout,
 	): Promise<string> {
 		const headers = new Headers();
 		if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -228,6 +253,7 @@ export class OsmApi {
 			headers.set("Content-Type", "text/xml; charset=utf-8");
 
 		let response: Response;
+		let text: string;
 		try {
 			response = await this.#fetch(`${this.#baseUrl}/api/0.6${path}`, {
 				method,
@@ -235,7 +261,10 @@ export class OsmApi {
 				body,
 				// Never an older version from the browser's cache (osm-simple3d-editor #47).
 				cache: "no-store",
+				signal: AbortSignal.timeout(timeout),
 			});
+			// The answer can stall too, once its headers are in.
+			text = await response.text();
 		} catch (error) {
 			throw new OsmApiError(
 				`Could not reach the OSM API: ${String(error)}`,
@@ -243,7 +272,6 @@ export class OsmApi {
 			);
 		}
 
-		const text = await response.text();
 		if (!response.ok) {
 			throw new OsmApiError(
 				`${method} ${path} failed (HTTP ${response.status}): ${text}`,

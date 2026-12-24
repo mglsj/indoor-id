@@ -44,6 +44,9 @@ export interface LoadResult {
 	readonly skipped: boolean;
 }
 
+/** Failed tiles remembered at most: a long session offline doesn't grow the map forever (R8). */
+const MAX_FAILURES = 1_000;
+
 export class MapLoader<T = Entity> {
 	readonly #options: Required<MapLoaderOptions<T>>;
 	readonly #loaded = new Set<string>();
@@ -182,7 +185,13 @@ export class MapLoader<T = Entity> {
 					FIRST_BACKOFF_MS * 2 ** (count - 1),
 					MAX_BACKOFF_MS,
 				);
+				// Kept last (a Map keeps insertion order), so the oldest goes first past the cap.
+				this.#failures.delete(key);
 				this.#failures.set(key, { count, until: this.#options.now() + wait });
+				if (this.#failures.size > MAX_FAILURES) {
+					const oldest = this.#failures.keys().next().value;
+					if (oldest !== undefined) this.#failures.delete(oldest);
+				}
 				return false;
 			}
 			// Asked for before a reset: the answer may hold what the new base deleted.

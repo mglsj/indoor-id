@@ -192,6 +192,25 @@ describe("loadMap", () => {
 		expect((error as Error).message).toContain("too many nodes");
 	});
 
+	it("gives up a request that doesn't answer, as a network failure (B1)", async () => {
+		const stalled = ((_: RequestInfo | URL, init?: RequestInit) =>
+			new Promise<Response>((_, reject) => {
+				init?.signal?.addEventListener("abort", () =>
+					reject(init.signal?.reason),
+				);
+			})) as typeof globalThis.fetch;
+		const slow = new OsmApi({
+			baseUrl: BASE,
+			getToken: () => "secret",
+			createdBy: "test",
+			fetch: stalled,
+			timeouts: { read: 20 },
+		});
+		await expect(
+			slow.loadMap({ west: 0, south: 0, east: 0.01, north: 0.01 }),
+		).rejects.toMatchObject({ kind: "network" });
+	});
+
 	it("reports network failures", async () => {
 		const fetch = (async () => {
 			throw new TypeError("fetch failed");

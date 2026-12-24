@@ -168,6 +168,23 @@ describe("Graph over a long history (shared structure, R1.12)", () => {
 		expect([...other.changedSince(three)].sort()).toEqual(["n-1", "n2", "n3"]);
 	});
 
+	it("compares sibling steps by what each set since their common step (P2)", () => {
+		// Two drag previews, each made from the history's last step.
+		const last = base().replace(node("n1", { door: "yes" }));
+		const a = last.update((g) => g.replace(node("n2", { x: "a" })));
+		const b = last.update((g) => g.replace(node("n3", { x: "b" })));
+		expect([...b.changedSince(a)].sort()).toEqual(["n2", "n3"]);
+		expect([...a.changedSince(b)].sort()).toEqual(["n2", "n3"]);
+		// Several steps down one side.
+		const c = b.replace(node("n-1")).remove("n2");
+		expect([...c.changedSince(a)].sort()).toEqual(["n-1", "n2", "n3"]);
+		// Both set the same entity to equal objects: no change.
+		const same = node("n2", { x: "same" });
+		const d = last.replace(same);
+		const e = last.replace(same);
+		expect([...d.changedSince(e)]).toEqual([]);
+	});
+
 	it("counts its local changes as changes() lists them, step by step", () => {
 		let graph = base();
 		const steps: ((g: Graph) => Graph)[] = [

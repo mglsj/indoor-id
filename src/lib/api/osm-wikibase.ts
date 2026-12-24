@@ -117,7 +117,9 @@ export class OsmWikibase {
 			origin: "*",
 			format: "json",
 		});
-		const response = await this.#fetch(`${this.#api}?${params}`);
+		const response = await this.#fetch(`${this.#api}?${params}`, {
+			signal: AbortSignal.timeout(20_000),
+		});
 		if (!response.ok) throw new Error(`OSM wiki: HTTP ${response.status}`);
 		const result = (await response.json()) as {
 			success?: number;
