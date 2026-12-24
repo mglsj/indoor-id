@@ -154,6 +154,14 @@ describe("labelFor", () => {
 		expect(labelFor({ indoor: "room", ref: "B12" })).toBe("B12");
 		expect(labelFor({ indoor: "room" })).toBeNull();
 	});
+
+	it("prefers the name in the language asked for, when there is one (R7.5)", () => {
+		const tags = { name: "Bibliothek", "name:fr": "Bibliothèque", ref: "B12" };
+		expect(labelFor(tags, "fr")).toBe("Bibliothèque");
+		expect(labelFor(tags, "fr-CA")).toBe("Bibliothèque");
+		expect(labelFor(tags, "it")).toBe("Bibliothek");
+		expect(labelFor({ "name:fr": "Salle", ref: "B12" }, "de")).toBe("B12");
+	});
 });
 
 describe("arrowOf", () => {

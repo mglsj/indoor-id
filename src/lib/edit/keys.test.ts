@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatCombo, isForMap, isTyping, matches } from "./keys.ts";
+import {
+	actsOnRepeat,
+	formatCombo,
+	isForMap,
+	isTyping,
+	matches,
+} from "./keys.ts";
 
 const key = (
 	k: string,
@@ -95,5 +101,35 @@ describe("isForMap", () => {
 
 	it("skips key presses while a modal dialog is open", () => {
 		expect(isForMap(press(), modal)).toBe(false);
+	});
+});
+
+describe("actsOnRepeat: a key held down", () => {
+	const press = (key: string, repeat: boolean, ctrlKey = false) => ({
+		key,
+		repeat,
+		ctrlKey,
+		metaKey: false,
+		shiftKey: false,
+		altKey: false,
+	});
+
+	it("acts on the first press of any key", () => {
+		expect(actsOnRepeat(press("g", false))).toBe(true);
+	});
+
+	it("doesn't run a tool or operation again while its key is held", () => {
+		expect(actsOnRepeat(press("g", true))).toBe(false);
+		expect(actsOnRepeat(press("t", true))).toBe(false);
+		expect(actsOnRepeat(press("Enter", true))).toBe(false);
+		expect(actsOnRepeat(press("Escape", true))).toBe(false);
+	});
+
+	it("keeps repeating undo, nudges, level steps and typed values", () => {
+		expect(actsOnRepeat(press("z", true, true))).toBe(true);
+		expect(actsOnRepeat(press("ArrowLeft", true))).toBe(true);
+		expect(actsOnRepeat(press("PageUp", true))).toBe(true);
+		expect(actsOnRepeat(press("Backspace", true))).toBe(true);
+		expect(actsOnRepeat(press("5", true))).toBe(true);
 	});
 });

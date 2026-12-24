@@ -2267,3 +2267,106 @@ Dropped on 2026-11-25 ✔: the command palette, the status bar, vertex and label
 floor plan tint, basemap dimming, UI density, a high-contrast mode (A.1 covers it), recent tags,
 the first-run tour, saved views per building, the undo history list, default units from the
 map's country.
+
+## R7: What was left (December 2026)
+
+Asked 2026-12-24: the items still open in plan.md and the audit reports.
+
+### R7.1: The code audit's small nits (L3) — S — done
+
+- Changeset tags are cut to 255 characters by code point (`cleanValue`), never half an emoji.
+- A changeset id that isn't a number (a proxy or portal answering 200 with a page) stops the
+  upload before anything is sent, as an `other` error.
+- The hash's coordinate precision counts MapLibre's 512 px tiles (one decimal more at some
+  zooms), and a turned or tilted map keeps its view in the link: `&bearing=30&pitch=40`,
+  rounded to a degree, left out when 0.
+- A multipolygon's inner ring goes in the outer holding most of its nodes, not the outer
+  around its first node, which can sit on the outer itself.
+- A tool or operation key held down runs once (`actsOnRepeat` in `edit/keys.ts`); undo, redo,
+  nudges, level steps, zoom, Backspace and typed values still repeat.
+
+### R7.2: Performance left from R6.3 and the audit's section 4 — S — done
+
+- `FeatureStore` keeps how many listed features are on each level, updated as each feature is
+  drafted again, instead of `knownLevels` over every draft on each edit.
+- The partial fill's bands come from `StoredFeatures.areasIn(extent)`, an rbush of the areas'
+  extents, instead of a walk over every feature (and an extent for each) on each edit and
+  `moveend`. Bands are listed by id, so their order doesn't follow the index's.
+- The Floor plans pane (`FloorPlansPanel` with `PlanFiles`, `PlanList`, `PlanTools` and the
+  PDF page dialog) is imported when first opened. The plans on the map, their store and
+  worker load as before. The editor route's chunk went from 483 KB to 342 KB (raw).
+
+### R7.3: Uploads and checks left from P5.4b and W3 — S–M — done
+
+- **Edits based on older versions.** `EditHistory.outdated` lists the edited features the
+  server has a newer version of (a restore over a newer download, or someone else's edit
+  downloaded since: `History.merge`'s conflicts), less the edits undone since; a rebase that
+  takes their versions, or a new history, clears them. The editor says so at the bottom of the
+  map (`outdated_edits`): saving merges their changes first.
+- **Downloaded again after a merge.** An upload whose rebase took newer versions forgets the
+  tiles downloaded (`MapLoader.invalidate`) and downloads the last area again, so what they
+  changed around the edits comes in too.
+- **A wall line over a wall area with no shared node.** `Outlines` also indexes wall rings
+  (closed `indoor=wall` + `area=yes` ways and the ways of wall multipolygons,
+  `wallsWithin`), so `wall-twice` finds an area by position as well as by a shared node, and
+  the validator checks a line again when an area moves over or off it.
+- **The pre-upload check in the background.** `validation/upload-issues.ts` turns
+  `uploadProblems` into `upload-problem` errors (blocking), checked with the edits' other
+  issues in idle time; a new untagged way is left to `missing-tags`, which has a fix.
+
+### R7.4: Drawing left from W4 — S — done
+
+- **Windows from the point tool.** `O` in the point tool turns windows on (for the visit,
+  `Precision.windows`; the hint says so): a click that would make a door or an entrance on a
+  wall, a room's side or a building's outline makes `window=yes` + `level` there instead
+  (`placePoint`'s `window`). Off a way, a click still makes a plain point.
+- **The level above while drawing a line.** While the line tool is on, the next level up in
+  the data is drawn faintly in violet under the shown level (`IndoorMap.setGhostLevel`,
+  `GHOST_LAYER`), as JOSM's level filter shows two levels for a flight of stairs. Its nodes
+  aren't snapped to: features on different levels shouldn't share nodes.
+
+### R7.5: Viewer labels in the reader's language — S — done
+
+`labelFor(tags, locale)` prefers `name:<locale>` (or its base language, `fr` for `fr-CA`),
+then `name`, then `ref`. The viewer's `Editor` passes the UI language (`nameLocale`), so map
+labels, the places list and the feature card's title follow it where mapped; the editor keeps
+`name`, the tag being edited.
+
+### R7.6: Popovers inside a landmark — S — done
+
+`AppPage` sets bits-ui's `defaultPortalTo` (`BitsConfig`) to a `div` at the end of `main`, so
+menus, popovers (the snapping menu), tooltips and dialogs open inside the main landmark instead
+of loose in `body` (axe's moderate `region`, left from A). They are placed with fixed
+positions, so nothing moves on screen. Components rendered alone (component tests) still use
+`body`.
+
+### R7.8: Major upgrades — S — osm-auth and tailwind-variants done
+
+- **osm-auth 3.2 → 4.0**: ESM only, `osmAuth` a class (already called with `new`), errors
+  `OSMAuthError`s (still `Error`s, as `Session.login` expects), `popupWindow` now typed, so the
+  cast to `AuthClient` went. The callback page's channel (`osm-api-auth-complete`) is the same.
+- **tailwind-variants 3.3 → 4.2**: the shadcn components use none of what changed
+  (`twMergeConfig`, `experimentalParseClassName`, `lite`); the type check passes.
+- svelte-check 4.7.8 → 4.8.2.
+- **Not taken:** TypeScript 7.1: `svelte-kit sync` refuses it ("does not provide the JavaScript
+  compiler API required by SvelteKit"; TypeScript 7 can only check, as `@typescript/native`).
+  Playwright 1.66: pinned to the cloud sessions' Chromium, still 1.63's.
+
+### R7.7: PDF imports timing out on CI — S — done
+
+A probe (draft PR #97) ran only the `@pdf` tests on CI, three times each, with one and with two
+Playwright workers: with one, 21 of 21 passed (5.4 min); with two, 8 of 21 timed out, waiting
+for the plan to be drawn or listed. The runners have 4 CPUs, and one PDF import keeps them busy
+(pdf.js rendering, the plan worker's encoding, SwiftShader drawing), so two at once starve each
+other past the tests' 20 s. The same files loaded in passing and failing runs: no chunk was
+missing. CI now runs the `@pdf` tests again, in a step of their own on the first shard with
+`--workers=1`, after the other tests.
+
+### R7.9: The UI in six languages — M — done
+
+The 745 UI strings in `messages/en.json` were machine-translated into Czech, German, Spanish,
+French, Hungarian and Italian (the user chose machine translations marked for review over
+waiting for volunteers). Placeholders and OSM tags (`indoor=room`, `repeat_on`…) are kept as
+they are; the plural messages carry each language's forms (Czech `one`, `few` and other). The
+README says the translations are machine-made and asks native speakers for fixes. The help
+page stays English only.

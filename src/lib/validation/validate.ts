@@ -84,11 +84,14 @@ export type IssueRule =
 	| "building-overlap"
 	| "building-inside"
 	| "unglued-wall"
-	| "missing-tags";
+	| "missing-tags"
+	/** What the pre-upload check would refuse (R7.3: `upload-issues.ts`). */
+	| "upload-problem";
 
 /** Rules whose issues the upload refuses: the server would take broken data. */
 export const BLOCKING_RULES: ReadonlySet<IssueRule> = new Set([
 	"open-multipolygon",
+	"upload-problem",
 ]);
 
 export interface Issue {

@@ -79,8 +79,11 @@ jobs:
         run: bunx playwright install --with-deps chromium
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: bunx playwright install-deps chromium
-      # PDF import tests (tagged @pdf) time out at random on CI runners: run them locally.
+      # PDF import tests (tagged @pdf) run on their own, one at a time (R7.7): two at once starve
+      # the runner's 4 CPUs (pdf.js, the plan worker's encoder and SwiftShader), and time out.
       - run: bun run test:e2e -- --shard=${{ matrix.shard }}/2 --grep-invert @pdf
+      - if: matrix.shard == 1
+        run: bun run test:e2e -- --grep @pdf --workers=1
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

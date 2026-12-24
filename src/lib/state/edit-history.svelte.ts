@@ -32,6 +32,17 @@ export class EditHistory {
 	/** Number of entities created, modified or deleted since the download or last upload. */
 	readonly editCount = $derived.by(() => this.graph.changeCount());
 
+	/**
+	 * Edited features the server has a newer version of than the one edited (a restore over a
+	 * newer download, or someone else's edit downloaded since): the upload merges them first
+	 * (P5.4b), and the editor says so before. Edits undone since are left out.
+	 */
+	readonly outdated: readonly EntityId[] = $derived.by(() =>
+		[...this.#behind].filter((id) => this.graph.isEdited(id)),
+	);
+	/** Every feature `merge` found edited over an older version, since the last rebase. */
+	#behind = $state.raw<ReadonlySet<EntityId>>(new Set());
+
 	/** True while uploading: edits, undo and redo are refused (see `lock`). */
 	locked = $state(false);
 
@@ -271,7 +282,7 @@ export class EditHistory {
 
 	/** Adds downloaded entities under every step (see `History.merge`). */
 	merge(entities: Iterable<Entity>): void {
-		this.#history.merge(entities);
+		this.#behind = this.#withBehind(this.#history.merge(entities).conflicts);
 		// A drag goes on over the downloaded data.
 		this.graph = this.#preview
 			? this.#history.graph.update(this.#preview)
@@ -292,7 +303,14 @@ export class EditHistory {
 		this.#typing = null;
 		this.#preview = null;
 		this.#recordSelection();
+		const merged = new Set([...server.map((e) => e.id), ...gone]);
+		this.#behind = new Set([...this.#behind].filter((id) => !merged.has(id)));
 		this.#edited(this.#history.rebase(server, gone, action, annotation));
+	}
+
+	#withBehind(ids: readonly EntityId[]): ReadonlySet<EntityId> {
+		if (ids.length === 0) return this.#behind;
+		return new Set([...this.#behind, ...ids]);
 	}
 
 	/** The steps, for autosave (see `history-json.ts`), with the selection shown now. */
@@ -311,7 +329,7 @@ export class EditHistory {
 		this.#typing = null;
 		this.#preview = null;
 		this.#history = restoreHistory(saved);
-		this.#history.merge(downloaded);
+		this.#behind = new Set(this.#history.merge(downloaded).conflicts);
 		this.#edited(this.#history.graph);
 		this.#selectAgain();
 	}
@@ -321,6 +339,7 @@ export class EditHistory {
 		this.#typing = null;
 		this.#preview = null;
 		this.#history = new History<Message>(graph);
+		this.#behind = new Set();
 		this.#edited(graph);
 	}
 

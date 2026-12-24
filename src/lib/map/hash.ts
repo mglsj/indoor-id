@@ -1,6 +1,7 @@
 /**
  * URL hash holding the map view, in the format `#zoom/lat/lon/level`, then
- * `&building=w123` when a building is entered (B.0).
+ * `&building=w123` when a building is entered (B.0), and `&bearing=30&pitch=40` when the map
+ * is turned or tilted.
  *
  * This is the format used by OsmInEdit (level is optional), so old links keep working.
  * Unlike OsmInEdit, fractional zooms and decimal levels (e.g. mezzanine `0.5`) are preserved.
@@ -17,7 +18,13 @@ export interface MapView {
 	 * data no building holds (B.3).
 	 */
 	building?: WayId | RelationId | "here";
+	/** Degrees clockwise from north, -180 to 180; left out when 0. */
+	bearing?: number;
+	/** Degrees from straight down, 0 to 85; left out when 0. */
+	pitch?: number;
 }
+
+const MAX_PITCH = 85;
 
 /**
  * A way or relation already on the server (new ones, negative, can't be linked to), or `here`
@@ -59,9 +66,11 @@ export function parseHash(hash: string): MapView | null {
 	)
 		return null;
 
-	const building = params
-		.find((p) => p.startsWith("building="))
-		?.slice("building=".length);
+	const param = (name: string) =>
+		params.find((p) => p.startsWith(`${name}=`))?.slice(name.length + 1);
+	const building = param("building");
+	const bearing = toNumber(param("bearing") ?? "");
+	const pitch = toNumber(param("pitch") ?? "");
 	return {
 		zoom,
 		lat,
@@ -71,15 +80,17 @@ export function parseHash(hash: string): MapView | null {
 			BUILDING_ID.test(building) && {
 				building: building as WayId | RelationId | "here",
 			}),
+		...(Math.abs(bearing) <= 180 && { bearing }),
+		...(pitch >= 0 && pitch <= MAX_PITCH && { pitch }),
 	};
 }
 
 /**
  * Number of decimals needed for a coordinate to be precise to one screen pixel at this zoom
- * (one 256px tile spans 360° / 2^zoom).
+ * (MapLibre's zoom counts 512px tiles: one spans 360° / 2^zoom).
  */
 export function coordinatePrecision(zoom: number): number {
-	return Math.max(0, Math.ceil(Math.log10((256 * 2 ** zoom) / 360)));
+	return Math.max(0, Math.ceil(Math.log10((512 * 2 ** zoom) / 360)));
 }
 
 /** Rounds and drops trailing zeros, so `48.130000` is written `48.13`. */
@@ -98,5 +109,9 @@ export function formatHash(view: MapView): `#${string}` {
 		String(Object.is(view.level, -0) ? 0 : view.level),
 	];
 	const building = view.building ? `&building=${view.building}` : "";
-	return `#${parts.join("/")}${building}`;
+	const bearing = Math.round(view.bearing ?? 0);
+	const pitch = Math.round(view.pitch ?? 0);
+	const turned = bearing !== 0 ? `&bearing=${bearing}` : "";
+	const tilted = pitch !== 0 ? `&pitch=${pitch}` : "";
+	return `#${parts.join("/")}${building}${turned}${tilted}`;
 }

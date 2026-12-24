@@ -33,6 +33,7 @@
 	import { featureDrag, nodesOf } from "#lib/edit/feature-drag.ts";
 	import { type MapAction, mapKeyFor } from "#lib/edit/keymap.ts";
 	import {
+		actsOnRepeat,
 		formatCombo,
 		isForMap,
 		isMac,
@@ -160,7 +161,6 @@
 	import BuildingPanel from "#lib/ui/BuildingPanel.svelte";
 	import DrawToolbar from "#lib/ui/DrawToolbar.svelte";
 	import FloorPanel from "#lib/ui/FloorPanel.svelte";
-	import FloorPlansPanel from "#lib/ui/FloorPlansPanel.svelte";
 	import GuidesPane from "#lib/ui/GuidesPane.svelte";
 	import { getHeader, useHeaderSlot } from "#lib/ui/header.svelte.ts";
 	import Inspector from "#lib/ui/Inspector.svelte";
@@ -876,6 +876,11 @@
 			floorplans,
 			planMode: () => planMode,
 			level: () => level,
+			// A flight of stairs drawn as a line reaches the level above: shown faintly (R7.4).
+			ghostLevel: () =>
+				drawing === "line" && !planMode
+					? (editor.features.levels.find((l) => l > level) ?? null)
+					: null,
 			overlay: () =>
 				planMode
 					? { type: "FeatureCollection", features: [] }
@@ -1117,6 +1122,10 @@
 				toggle: () => precision.toggleTracing(),
 				path: (from, to) =>
 					tracePath(editor.graph, from, to, (way) => tracesOn(way, level)),
+			},
+			windows: {
+				on: () => precision.windows,
+				toggle: () => precision.toggleWindows(),
 			},
 			onrectangle: (variant) => (rectangleVariant = variant),
 			onmeasure: (tool) => (measureTool = tool),
@@ -1634,6 +1643,11 @@
 				event.preventDefault();
 			return;
 		}
+		// A tool or operation key held down runs once, not at each auto-repeat.
+		if (!actsOnRepeat(event)) {
+			if (shortcut) event.preventDefault();
+			return;
+		}
 		if (modes?.key(event)) {
 			// Tab, quotes and Enter typed into a drawing (C.2) are not the browser's.
 			event.preventDefault();
@@ -1702,18 +1716,23 @@
 {/snippet}
 
 {#snippet plansPane(close: () => void)}
-	<FloorPlansPanel
-		{floorplans}
-		{decoders}
-		getView={planView}
-		{level}
-		{toolMessage}
-		onclose={close}
-		onshowlevel={(shown) => (level = shown)}
-		buildings={planBuildings}
-		buildingName={planBuildingName}
-		guides={construction}
-	/>
+	<!-- Loaded when first opened: most sessions never import a plan (audit, section 4). -->
+	{#await import(
+		"#lib/ui/FloorPlansPanel.svelte"
+	) then { default: FloorPlansPanel }}
+		<FloorPlansPanel
+			{floorplans}
+			{decoders}
+			getView={planView}
+			{level}
+			{toolMessage}
+			onclose={close}
+			onshowlevel={(shown) => (level = shown)}
+			buildings={planBuildings}
+			buildingName={planBuildingName}
+			guides={construction}
+		/>
+	{/await}
 {/snippet}
 
 {#snippet mapDataPane(close: () => void)}
@@ -1928,11 +1947,14 @@
 				t(
 					drawing === "rectangle" && rectangleVariant === "side"
 						? msg("draw_rectangle_side_hint")
-						: drawing === "measure" && measureVariant === "guide"
-							? msg("guide_hint")
-							: (drawing === "line" || drawing === "area") && precision.tracing
-								? msg("draw_tracing_hint", { hint: t(DRAW_HINTS[drawing]) })
-								: DRAW_HINTS[drawing],
+						: drawing === "point" && precision.windows
+							? msg("draw_point_window_hint")
+							: drawing === "measure" && measureVariant === "guide"
+								? msg("guide_hint")
+								: (drawing === "line" || drawing === "area") &&
+										precision.tracing
+									? msg("draw_tracing_hint", { hint: t(DRAW_HINTS[drawing]) })
+									: DRAW_HINTS[drawing],
 				),
 			)}
 		{:else if scopeControl.enteredHint && !operationNote && !dragHint}
@@ -1943,6 +1965,13 @@
 		{/if}
 		{#if dragHint}
 			{@render statusNote("drag-hint", t(dragHint))}
+		{/if}
+		<!-- Edits restored over newer data, or someone else's edit downloaded since (R7.3). -->
+		{#if editor.history.outdated.length > 0 && !drawing && !dragHint}
+			{@render statusNote(
+				"outdated-edits",
+				t(msg("outdated_edits", { count: editor.history.outdated.length })),
+			)}
 		{/if}
 	{/snippet}
 

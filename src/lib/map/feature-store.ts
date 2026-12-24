@@ -79,6 +79,11 @@ export interface StoredFeatures {
 	 * `containerAt` picks from (a drawing frame, the unmapped floor) without a full scan (M6).
 	 */
 	containersAt(loc: Loc): IndoorFeature[];
+	/**
+	 * The areas (polygons and multipolygons, on any level) whose extent meets `extent`, from an
+	 * index: what the partial fill builds bands for, without a scan of every feature.
+	 */
+	areasIn(extent: Extent): IndoorFeature[];
 }
 
 /** A side of a drawn way, between two nodes that follow each other in it. */
@@ -107,6 +112,8 @@ export class FeatureStore {
 	readonly #features = new Map<string, IndoorFeature>();
 	readonly #labels = new Map<string, IndoorFeature>();
 	#levels: number[] = [];
+	/** How many listed features are on each whole level (and range end): kept per edit. */
+	readonly #levelCounts = new Map<number, number>();
 	#result: StoredFeatures | null = null;
 	/**
 	 * The nodes of every drawn feature, by position, with the feature's levels. Kept up to date
@@ -143,6 +150,29 @@ export class FeatureStore {
 				: [];
 		},
 	);
+	/** The extents of the drawn areas, for `areasIn`. */
+	readonly #areaIndex = new DraftIndex<Box & { readonly id: EntityId }>(
+		() => this.#drafts.keys(),
+		(id) => {
+			const draft = this.#drafts.get(id);
+			const type = draft?.geometry.type;
+			const extent =
+				draft &&
+				(type === "Polygon" || type === "MultiPolygon") &&
+				extentOfGeometry(draft.geometry);
+			return extent
+				? [
+						{
+							id,
+							minX: extent.west,
+							minY: extent.south,
+							maxX: extent.east,
+							maxY: extent.north,
+						},
+					]
+				: [];
+		},
+	);
 	/** What each drawn feature says about levels, by extent, for the level switcher. */
 	readonly #levelIndex = new DraftIndex<LevelItem>(
 		() => this.#drafts.keys(),
@@ -159,7 +189,8 @@ export class FeatureStore {
 		const full =
 			!previous ||
 			options.presets !== this.#options.presets ||
-			options.icons !== this.#options.icons;
+			options.icons !== this.#options.icons ||
+			options.locale !== this.#options.locale;
 		this.#graph = graph;
 		this.#options = options;
 		const changed = full ? null : graph.changedSince(previous);
@@ -168,12 +199,14 @@ export class FeatureStore {
 		const whole = !changed || changed.size > this.#drafts.size / 2;
 		if (whole) {
 			this.#drafts.clear();
+			this.#levelCounts.clear();
 			this.#features.clear();
 			this.#labels.clear();
 			this.#nodeIndex.reset();
 			this.#segmentIndex.reset();
 			this.#levelIndex.reset();
 			this.#containerIndex.reset();
+			this.#areaIndex.reset();
 			// Encoded below, once the levels of the data are known.
 			for (const entity of graph.entities()) this.#redraft(entity.id, false);
 		} else {
@@ -182,7 +215,7 @@ export class FeatureStore {
 			}
 		}
 
-		const levels = knownLevels([...this.#drafts.values()].map(listedLevels));
+		const levels = [...this.#levelCounts.keys()].sort((a, b) => a - b);
 		if (whole || !sameNumbers(levels, this.#levels)) {
 			this.#levels = levels;
 			this.#features.clear();
@@ -197,6 +230,7 @@ export class FeatureStore {
 		const segmentIndex = this.#segmentIndex;
 		const levelIndex = this.#levelIndex;
 		const containerIndex = this.#containerIndex;
+		const areaIndex = this.#areaIndex;
 		const drafts = this.#drafts;
 		const nodeOnLevel = (id: NodeId, level: number) => {
 			const levels = drafts.get(id)?.levels;
@@ -243,6 +277,16 @@ export class FeatureStore {
 				}
 				return found;
 			},
+			areasIn(extent) {
+				const found: IndoorFeature[] = [];
+				// By id, so the bands keep one order whatever the index's.
+				const ids = areaIndex.search(extent).map(({ id }) => id);
+				for (const id of ids.sort()) {
+					const feature = features.get(id);
+					if (feature) found.push(feature);
+				}
+				return found;
+			},
 			byId: features,
 			labels,
 			levels: this.#levels,
@@ -262,10 +306,13 @@ export class FeatureStore {
 		const graph = this.#graph as Graph;
 		const entity = graph.entity(id);
 		const draft = entity ? draftOf(graph, entity, this.#options) : null;
+		this.#count(this.#drafts.get(id), -1);
+		this.#count(draft, 1);
 		this.#nodeIndex.changed(id);
 		this.#segmentIndex.changed(id);
 		this.#levelIndex.changed(id);
 		this.#containerIndex.changed(id);
+		this.#areaIndex.changed(id);
 		if (draft) {
 			this.#drafts.set(id, draft);
 			if (encode) this.#put(id, encodeFeature(draft, this.#levels));
@@ -273,6 +320,16 @@ export class FeatureStore {
 			this.#drafts.delete(id);
 			this.#features.delete(id);
 			this.#labels.delete(id);
+		}
+	}
+
+	/** Adds (1) or removes (-1) a draft's levels from the level counts. */
+	#count(draft: FeatureDraft | null | undefined, by: 1 | -1): void {
+		if (!draft) return;
+		for (const level of knownLevels([listedLevels(draft)])) {
+			const count = (this.#levelCounts.get(level) ?? 0) + by;
+			if (count > 0) this.#levelCounts.set(level, count);
+			else this.#levelCounts.delete(level);
 		}
 	}
 

@@ -423,6 +423,60 @@ describe("DataSync: downloads into the history, uploads from it", () => {
 		});
 	});
 
+	it("downloads the area again once their changes were merged (R7.3)", async () => {
+		let downloads = 0;
+		const { history, sync } = setup({
+			loadMap: async () => {
+				downloads++;
+				return [node("n1", { amenity: "bench" }, [2.35, 48.85])];
+			},
+			loadEntities: async () => [
+				{
+					id: "n1",
+					version: 2,
+					entity: {
+						...node("n1", { amenity: "bench", colour: "red" }, [2.35, 48.85]),
+						version: 2,
+					},
+				},
+			],
+			upload: async () => {
+				throw new Error("offline");
+			},
+		});
+		await sync.loadView(VIEW, 18);
+		const tiles = downloads;
+		history.perform(
+			changeTags("n1", { amenity: "bench", backrest: "yes" }),
+			msg("undo_change_tags"),
+		);
+		await expect(sync.upload({ comment: "Bench" })).rejects.toThrow("offline");
+		await new Promise((r) => setTimeout(r, 0));
+		expect(downloads).toBe(tiles * 2);
+	});
+
+	it("doesn't download again after an upload that merged nothing", async () => {
+		let downloads = 0;
+		const { history, sync } = setup({
+			loadMap: async () => {
+				downloads++;
+				return [node("n1", { amenity: "bench" }, [2.35, 48.85])];
+			},
+			upload: async () => {
+				throw new Error("offline");
+			},
+		});
+		await sync.loadView(VIEW, 18);
+		const tiles = downloads;
+		history.perform(
+			changeTags("n1", { amenity: "bench", backrest: "yes" }),
+			msg("undo_change_tags"),
+		);
+		await expect(sync.upload({ comment: "Bench" })).rejects.toThrow("offline");
+		await new Promise((r) => setTimeout(r, 0));
+		expect(downloads).toBe(tiles);
+	});
+
 	it("uploads nothing while edits clash, until each is resolved", async () => {
 		let uploads = 0;
 		const { history, sync } = setup({

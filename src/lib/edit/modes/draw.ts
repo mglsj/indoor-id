@@ -91,6 +91,8 @@ export interface DrawOptions {
 	readonly precision?: DrawPrecision;
 	/** Tracing along existing ways (P6), toggled with `T`; none where it isn't offered. */
 	readonly tracing?: DrawTracing;
+	/** The point tool's windows instead of doors (R7.4), toggled with `O`. */
+	readonly windows?: { on(): boolean; toggle(): void };
 }
 
 export interface DrawTracing {
@@ -367,6 +369,7 @@ export function drawPointMode({
 	level,
 	snap,
 	onfinish,
+	windows,
 }: DrawOptions): Mode {
 	const none = new Set<NodeId>();
 	return {
@@ -374,7 +377,9 @@ export function drawPointMode({
 		hover: () => "crosshair",
 		click(at) {
 			const target = snap(at, none);
-			const placed = placePoint(history.graph, at.lngLat, target, level);
+			const placed = placePoint(history.graph, at.lngLat, target, level, {
+				window: windows?.on() ?? false,
+			});
 			if (!placed) {
 				// A tagged node: select it rather than stack another point on it.
 				onfinish(target?.kind === "node" ? target.id : null);
@@ -384,6 +389,16 @@ export function drawPointMode({
 			onfinish(placed.id);
 		},
 		key(event) {
+			if (
+				windows &&
+				(event.key === "o" || event.key === "O") &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				!event.altKey
+			) {
+				windows.toggle();
+				return true;
+			}
 			if (event.key !== "Escape") return false;
 			onfinish(null);
 			return true;

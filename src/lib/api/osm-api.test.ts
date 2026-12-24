@@ -451,6 +451,21 @@ describe("upload", () => {
 		expect(requests.map((r) => r.method)).toEqual(["GET"]);
 	});
 
+	it("refuses a changeset id that isn't a number, and uploads nothing", async () => {
+		const { fetch, requests } = fakeFetch(
+			routes({
+				"PUT /api/0.6/changeset/create": () =>
+					new Response("<html><body>Proxy login</body></html>"),
+			}),
+		);
+		const error = await api(fetch)
+			.upload(edited, { comment: "test" })
+			.catch((e: unknown) => e);
+
+		expect(error).toMatchObject({ kind: "other" });
+		expect(requests.map((r) => r.method)).toEqual(["PUT"]);
+	});
+
 	it("reports a rejected login", async () => {
 		const { fetch } = fakeFetch(
 			routes({

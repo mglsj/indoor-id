@@ -130,6 +130,16 @@ export class PrecisionSettings {
 		this.#save();
 	}
 
+	/**
+	 * The point tool makes windows instead of doors and entrances on walls and outlines (R7.4,
+	 * `O`). For this visit only: a door is what a click there usually means.
+	 */
+	windows = $state(false);
+
+	toggleWindows() {
+		this.windows = !this.windows;
+	}
+
 	toggleTracing() {
 		this.tracing = !this.tracing;
 		this.#save();

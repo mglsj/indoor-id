@@ -46,6 +46,24 @@ export interface Outline {
 	readonly buildingLevels?: Levels;
 }
 
+/**
+ * A ring of a wall area: a closed `indoor=wall` + `area=yes` way, or a way of an `indoor=wall`
+ * multipolygon (`id` is then the relation's). For `wall-twice`, R7.3.
+ */
+export interface WallRing {
+	readonly id: EntityId;
+	readonly ring: readonly Loc[];
+	readonly levels: Levels | null;
+}
+
+interface WallItem {
+	readonly minX: number;
+	readonly minY: number;
+	readonly maxX: number;
+	readonly maxY: number;
+	readonly wall: WallRing;
+}
+
 interface Item {
 	readonly minX: number;
 	readonly minY: number;
@@ -61,6 +79,8 @@ export class Outlines {
 	#graph: Graph | null = null;
 	readonly #index = new RBush<Item>();
 	readonly #items = new Map<EntityId, Item>();
+	readonly #walls = new RBush<WallItem>();
+	readonly #wallItems = new Map<EntityId, WallItem[]>();
 
 	/** The outlines of `graph`, indexed at once. */
 	static of(graph: Graph): Outlines {
@@ -80,19 +100,35 @@ export class Outlines {
 		if (previous === graph) return [];
 		const changed = previous ? graph.changedSince(previous) : null;
 		if (!previous || !changed || changed.size > this.#items.size / 2 + 100) {
-			const extents = [...this.#items.values()].map((i) => i.outline.extent);
+			const extents = [
+				...[...this.#items.values()].map((i) => i.outline.extent),
+				...[...this.#wallItems.values()].flat().map(extentOfItem),
+			];
 			this.#index.clear();
 			this.#items.clear();
+			this.#walls.clear();
+			this.#wallItems.clear();
 			const items: Item[] = [];
+			const walls: WallItem[] = [];
 			for (const entity of graph.entities()) {
 				if (entity.type !== "way") continue;
+				const wallItems = wallItemsOf(graph, entity);
+				if (wallItems.length > 0) {
+					walls.push(...wallItems);
+					this.#wallItems.set(entity.id, wallItems);
+				}
 				const item = itemOf(graph, entity);
 				if (!item) continue;
 				items.push(item);
 				this.#items.set(entity.id, item);
 			}
 			this.#index.load(items);
-			return [...extents, ...items.map((i) => i.outline.extent)];
+			this.#walls.load(walls);
+			return [
+				...extents,
+				...items.map((i) => i.outline.extent),
+				...walls.map(extentOfItem),
+			];
 		}
 		const ways = new Set<WayId>();
 		for (const id of changed) {
@@ -124,6 +160,17 @@ export class Outlines {
 				this.#items.set(id, item);
 				extents.push(item.outline.extent);
 			}
+			for (const old of this.#wallItems.get(id) ?? []) {
+				this.#walls.remove(old);
+				extents.push(extentOfItem(old));
+			}
+			const walls = way?.type === "way" ? wallItemsOf(graph, way) : [];
+			if (walls.length > 0) this.#wallItems.set(id, walls);
+			else this.#wallItems.delete(id);
+			for (const wall of walls) {
+				this.#walls.insert(wall);
+				extents.push(extentOfItem(wall));
+			}
 		}
 		return extents;
 	}
@@ -153,6 +200,18 @@ export class Outlines {
 			.filter((o) => distanceToLine(point, o.ring) <= metres);
 	}
 
+	/** The rings of wall areas whose extent overlaps `extent` (R7.3). */
+	wallsWithin(extent: Extent): WallRing[] {
+		return this.#walls
+			.search({
+				minX: extent.west,
+				minY: extent.south,
+				maxX: extent.east,
+				maxY: extent.north,
+			})
+			.map((i) => i.wall);
+	}
+
 	/** The outlines whose extent overlaps `extent`. */
 	within(extent: Extent): Outline[] {
 		return this.#index
@@ -164,6 +223,56 @@ export class Outlines {
 			})
 			.map((i) => i.outline);
 	}
+}
+
+function extentOfItem(item: {
+	minX: number;
+	minY: number;
+	maxX: number;
+	maxY: number;
+}): Extent {
+	return {
+		west: item.minX,
+		south: item.minY,
+		east: item.maxX,
+		north: item.maxY,
+	};
+}
+
+/** The wall rings a way is: its own as a wall area, and one per wall multipolygon holding it. */
+function wallItemsOf(graph: Graph, way: Way): WallItem[] {
+	const walls: WallRing[] = [];
+	const { tags } = way;
+	if (tags.indoor === "wall" && tags.area === "yes" && isClosedRing(way)) {
+		walls.push({
+			id: way.id,
+			ring: wayLocs(graph, way),
+			levels: featureLevels(tags),
+		});
+	}
+	for (const relation of graph.parentRelations(way.id)) {
+		const { tags: r } = relation;
+		if (r.type !== "multipolygon" || r.indoor !== "wall") continue;
+		walls.push({
+			id: relation.id,
+			ring: wayLocs(graph, way),
+			levels: featureLevels(r),
+		});
+	}
+	return walls.flatMap((wall) => {
+		const extent = extentOf(wall.ring);
+		return extent && wall.ring.length >= 2
+			? [
+					{
+						minX: extent.west,
+						minY: extent.south,
+						maxX: extent.east,
+						maxY: extent.north,
+						wall,
+					},
+				]
+			: [];
+	});
 }
 
 function itemOf(graph: Graph, way: Way): Item | null {

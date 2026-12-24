@@ -402,6 +402,29 @@ describe("drawPointMode", () => {
 		expect(history.canUndo).toBe(true);
 	});
 
+	it("places a window instead once O turns windows on (R7.4)", () => {
+		const { history, finished, options } = setup(() => ({
+			kind: "segment",
+			segment: {
+				way: "w1",
+				a: { id: "n1", loc: [0, 0] },
+				b: { id: "n2", loc: [2, 0] },
+			},
+			loc: [1, 0],
+		}));
+		let on = false;
+		const mode = drawPointMode({
+			...options,
+			windows: { on: () => on, toggle: () => (on = !on) },
+		});
+		expect(mode.key?.(key("o"))).toBe(true);
+		mode.click?.(at(1, 0.01));
+		expect(history.graph.entity(finished[0] ?? "n0")?.tags).toEqual({
+			window: "yes",
+			level: "1",
+		});
+	});
+
 	it("selects a tagged node instead of stacking a point on it", () => {
 		const history = new EditHistory(
 			graph().replace(node("n9", { amenity: "toilets" }, [9, 9])),

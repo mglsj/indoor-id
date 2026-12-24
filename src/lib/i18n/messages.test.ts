@@ -40,10 +40,12 @@ describe("messages: text shown to users, as keys with params", () => {
 	describe("in another language", () => {
 		afterEach(() => overwriteGetLocale(() => "en"));
 
-		it("shows the translation, and English where it has none", () => {
+		// Every key is translated since R7.9: a key missing from a locale falls back to English
+		// in Paraglide's compiled messages, which no test here can reach without one.
+		it("shows the translation", () => {
 			overwriteGetLocale(() => "de");
 			expect(t(msg("nav_help"))).toBe("Hilfe");
-			expect(t(msg("undo_change_tags"))).toBe("Change tags");
+			expect(t(msg("undo_change_tags"))).toBe("Tags ändern");
 			expect(currentLanguage()).toBe("de");
 		});
 

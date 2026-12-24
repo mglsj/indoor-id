@@ -9,7 +9,9 @@ import {
 	mapDrawn,
 	room,
 	savedTabs,
+	selectRoom,
 	serveOsm,
+	tagsBox,
 	test,
 } from "./fixtures.ts";
 
@@ -45,6 +47,34 @@ test("edits come back after a reload, to undo as before", async ({ page }) => {
 	await expect(page.getByTestId("edit-count")).toHaveText("1");
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(page.getByTestId("edit-count")).toHaveText("0");
+});
+
+test("edits restored over a newer version say that saving merges it first (R7.3)", async ({
+	page,
+}) => {
+	await selectRoom(page);
+	const box = await tagsBox(page);
+	await box.fill("indoor=room\nlevel=0\nname=Mine");
+	await box.blur();
+	await expect(page.getByTestId("edit-count")).toHaveText("1");
+	await expect.poll(() => savedTabs(page)).toBe(1);
+	await expect(page.getByTestId("outdated-edits")).toBeHidden();
+
+	// Someone else renamed the room meanwhile.
+	const elements = room(100, LON, LAT, "0");
+	const way = elements.at(-1) as { version: number; tags: object };
+	way.version = 2;
+	way.tags = { ...way.tags, name: "Theirs" };
+	// The newest route answers first.
+	await serveOsm(page, elements);
+	await page.reload();
+	await page
+		.getByRole("alertdialog", RESTORE)
+		.getByRole("button", { name: "Restore" })
+		.click();
+	await expect(page.getByTestId("outdated-edits")).toHaveText(
+		"A feature you edited was changed on OpenStreetMap since. Saving merges their changes first.",
+	);
 });
 
 test("discarded edits aren't offered again", async ({ page }) => {

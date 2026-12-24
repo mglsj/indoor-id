@@ -4,7 +4,7 @@ import {
 	attachEditorLayers,
 	type EditorLayerInputs,
 } from "#lib/map/editor-layers.svelte.ts";
-import { IndoorMap } from "#lib/map/indoor-map.ts";
+import { GHOST_LAYER, IndoorMap } from "#lib/map/indoor-map.ts";
 import { Map as MapLibreMap } from "#lib/map/maplibre.ts";
 import { FloorPlans } from "#lib/state/floorplans.svelte.ts";
 
@@ -40,12 +40,16 @@ async function blankMap(): Promise<MapLibreMap> {
 	return created;
 }
 
-function inputs(state: { nudging: boolean }): EditorLayerInputs {
+function inputs(state: {
+	nudging: boolean;
+	ghost?: number | null;
+}): EditorLayerInputs {
 	const empty = { type: "FeatureCollection" as const, features: [] };
 	return {
 		floorplans: new FloorPlans(),
 		planMode: () => false,
 		level: () => 0,
+		ghostLevel: () => state.ghost ?? null,
 		overlay: () => empty,
 		selectionColor: () => "#ff0000",
 		feedback: () => null,
@@ -100,6 +104,30 @@ describe("attachEditorLayers", () => {
 		state.nudging = false;
 		flushSync();
 		expect(m.keyboard.isEnabled()).toBe(true);
+		stop();
+	});
+
+	it("draws the level above faintly while asked, and hides it after (R7.4)", async () => {
+		const m = await blankMap();
+		const indoor = new IndoorMap(m);
+		const state = $state<{ nudging: boolean; ghost: number | null }>({
+			nudging: false,
+			ghost: null,
+		});
+		const stop = $effect.root(() => {
+			attachEditorLayers(m, indoor, inputs(state));
+		});
+		await expect.poll(() => m.getLayer(GHOST_LAYER) !== undefined).toBe(true);
+		expect(m.getLayoutProperty(GHOST_LAYER, "visibility")).toBe("none");
+
+		state.ghost = 1;
+		flushSync();
+		expect(m.getLayoutProperty(GHOST_LAYER, "visibility")).toBe("visible");
+		expect(JSON.stringify(m.getFilter(GHOST_LAYER))).toContain(";1;");
+
+		state.ghost = null;
+		flushSync();
+		expect(m.getLayoutProperty(GHOST_LAYER, "visibility")).toBe("none");
 		stop();
 	});
 });

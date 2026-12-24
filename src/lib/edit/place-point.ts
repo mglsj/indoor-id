@@ -8,7 +8,8 @@
  * ways and the indoor ways sharing that side; on an untagged corner of those ways, that corner
  * becomes the door or entrance. On an indoor fence (P6) it makes a gate (`barrier=gate`), which
  * the user can make a turnstile. Each takes the shown level, as osm-simple3d-editor's do. Anywhere else it makes a point on the shown level, whose type
- * the user picks next.
+ * the user picks next. With windows on (R7.4: `O` in the tool), what would be a door or an
+ * entrance is a window instead (`window=yes` + `level`, SIT's "Doors and windows").
  */
 
 import { changeTags } from "#lib/actions/change-tags.ts";
@@ -27,10 +28,10 @@ export interface PlacedPoint {
 	readonly action: Action;
 	readonly annotation: Message;
 	/** What was made: the user picks a POI's type next. */
-	readonly kind: "door" | "entrance" | "gate" | "point";
+	readonly kind: "door" | "entrance" | "gate" | "window" | "point";
 }
 
-type Role = "door" | "entrance" | "gate" | null;
+type Role = "door" | "entrance" | "gate" | "window" | null;
 
 /**
  * The role of a point on these ways: an entrance on a building, a gate in an indoor fence, a
@@ -61,6 +62,8 @@ function roleTags(role: Role, level: number): Tags {
 			};
 		case "gate":
 			return { barrier: "gate", level: String(level) };
+		case "window":
+			return { window: "yes", level: String(level) };
 		default:
 			return { level: String(level) };
 	}
@@ -70,6 +73,7 @@ const ANNOTATIONS = {
 	door: msg("undo_add_door"),
 	entrance: msg("undo_add_entrance"),
 	gate: msg("undo_add_gate"),
+	window: msg("undo_add_window"),
 	point: msg("undo_add_point"),
 };
 
@@ -82,11 +86,15 @@ export function placePoint(
 	loc: Loc,
 	snapped: SnapTarget | null,
 	level: number,
+	{ window = false }: { window?: boolean } = {},
 ): PlacedPoint | null {
+	/** A door or entrance becomes a window when asked. */
+	const asked = (role: Role): Role =>
+		window && (role === "door" || role === "entrance") ? "window" : role;
 	if (snapped?.kind === "node") {
 		const node = graph.entity(snapped.id);
 		if (node?.type !== "node" || hasInterestingTags(node.tags)) return null;
-		const role = roleOn(graph.parentWays(node.id));
+		const role = asked(roleOn(graph.parentWays(node.id)));
 		const kind = role ?? "point";
 		return {
 			id: node.id,
@@ -101,7 +109,7 @@ export function placePoint(
 		const ways = graph
 			.parentWays(a.id)
 			.filter((w) => followEachOther(w.nodes, a.id, b.id));
-		const role = roleOn(ways);
+		const role = asked(roleOn(ways));
 		const kind = role ?? "point";
 		return {
 			id,

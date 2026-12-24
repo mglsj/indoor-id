@@ -7,9 +7,10 @@
 	import ExternalLink from "@lucide/svelte/icons/external-link";
 	import X from "@lucide/svelte/icons/x";
 	import { Button } from "#lib/components/shadcn/button/index.ts";
-	import { msg, t } from "#lib/i18n/messages.ts";
+	import { currentLanguage, msg, t } from "#lib/i18n/messages.ts";
 	import { featureLevels } from "#lib/levels/feature-levels.ts";
 	import { formatLevels } from "#lib/levels/levels.ts";
+	import { labelFor } from "#lib/map/classify.ts";
 	import { type Entity, osmId } from "#lib/osm/entity.ts";
 	import { getEditor } from "#lib/state/editor.svelte.ts";
 
@@ -33,8 +34,7 @@
 
 	const preset = $derived(editor.presetOf(entity));
 	const title = $derived(
-		entity.tags.name ??
-			entity.tags.ref ??
+		labelFor(entity.tags, currentLanguage()) ??
 			preset?.name ??
 			t(msg("view_feature")),
 	);

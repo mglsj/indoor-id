@@ -96,6 +96,27 @@ describe("Validator: issues cached per entity, checked again when an edit affect
 		expect(check(validator, graph)).not.toContain("missing-level:n4");
 	});
 
+	it("checks a wall line again when a wall area is drawn over it, joined or not (R7.3)", () => {
+		const validator = new Validator();
+		let graph = start().update((g) =>
+			[
+				node("n10", {}, [0, 0]),
+				node("n11", {}, [2, 0]),
+				node("n12", {}, [2, -0.000002]),
+				node("n13", {}, [0, -0.000002]),
+				way("w5", ["n10", "n11", "n12", "n13", "n10"], {
+					indoor: "wall",
+					area: "yes",
+					level: "0",
+				}),
+			].reduce((next, entity) => next.replace(entity), g),
+		);
+		expect(check(validator, graph)).toContain("wall-twice:w1:w5");
+		// The area moved off the line.
+		graph = moveNode("n10", [0, -1])(moveNode("n11", [2, -1])(graph));
+		expect(check(validator, graph)).not.toContain("wall-twice:w1:w5");
+	});
+
 	it("checks only the entities an edit affected", () => {
 		const checked: EntityId[] = [];
 		const validator = new Validator((graph, ids, upgrades) => {

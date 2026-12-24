@@ -118,6 +118,40 @@ describe("placePoint", () => {
 		});
 	});
 
+	it("makes a window instead of a door or entrance when asked (R7.4)", () => {
+		const g = graph();
+		const onWall = placePoint(g, [1.01, 1], side("n5", "n6", [1, 1]), 1, {
+			window: true,
+		});
+		expect(onWall?.kind).toBe("window");
+		expect(onWall?.annotation).toEqual(msg("undo_add_window"));
+		const after = onWall?.action(g);
+		expect(after?.entity(onWall?.id ?? "n0")).toMatchObject({
+			loc: [1, 1],
+			tags: { window: "yes", level: "1" },
+		});
+		expect(
+			after?.entity("w3")?.type === "way" && after.entity("w3"),
+		).toMatchObject({
+			nodes: ["n5", onWall?.id, "n6"],
+		});
+		const corner = placePoint(
+			g,
+			[1, 0],
+			{ kind: "node", id: "n5", loc: [1, 0] },
+			0,
+			{ window: true },
+		);
+		expect(corner?.action(g).entity("n5")?.tags).toEqual({
+			window: "yes",
+			level: "0",
+		});
+		// Off a wall a window means nothing: a point as usual.
+		expect(placePoint(g, [5, 5], null, 0, { window: true })?.kind).toBe(
+			"point",
+		);
+	});
+
 	it("makes nothing on a node already tagged", () => {
 		expect(
 			placePoint(

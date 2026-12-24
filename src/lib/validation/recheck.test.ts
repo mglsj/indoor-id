@@ -112,6 +112,24 @@ describe("wall drawn twice", () => {
 		expect(rulesOf(entities, "w2")).toEqual(["wall-twice"]);
 	});
 
+	it("flags a wall line drawn over a wall area without sharing a node (R7.3)", () => {
+		const entities = [
+			...area,
+			node("n7", {}, at(0.5, 0.2)),
+			node("n8", {}, at(3.5, 0.2)),
+			way("w2", ["n7", "n8"], { indoor: "wall", level: "0" }),
+		];
+		expect(rulesOf(entities, "w2")).toEqual(["wall-twice"]);
+		// A line a little way off the area is another wall.
+		const apart = [
+			...area,
+			node("n7", {}, at(0.5, 0.5)),
+			node("n8", {}, at(3.5, 0.5)),
+			way("w2", ["n7", "n8"], { indoor: "wall", level: "0" }),
+		];
+		expect(rulesOf(apart, "w2")).toEqual([]);
+	});
+
 	it("leaves a line that leaves the area, or is on another level", () => {
 		const away = [
 			...area,

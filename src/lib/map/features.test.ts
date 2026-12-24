@@ -209,6 +209,34 @@ describe("buildFeatures", () => {
 		});
 	});
 
+	it("puts an inner ring touching its outer at its first node in that outer", () => {
+		const entities = [
+			...square(1, 0, 0, 10),
+			...square(2, 30, 0, 10),
+			node("n31", {}, [40, 0]),
+			node("n32", {}, [35, -2]),
+			node("n33", {}, [35, 2]),
+			way("w1", ring(1)),
+			way("w2", ring(2)),
+			way("w3", ["n31", "n32", "n33", "n31"]),
+			relation(
+				"r1",
+				[
+					{ ref: "w1", role: "outer" },
+					{ ref: "w2", role: "outer" },
+					{ ref: "w3", role: "inner" },
+				],
+				{ type: "multipolygon", indoor: "area", level: "0" },
+			),
+		];
+		const geometry = feature(entities, "r1")?.geometry;
+		expect(geometry?.type).toBe("MultiPolygon");
+		const [first, second] =
+			geometry?.type === "MultiPolygon" ? geometry.coordinates : [];
+		expect(first).toHaveLength(1);
+		expect(second).toHaveLength(2);
+	});
+
 	it("tells the style how to draw each feature", () => {
 		const graph = Graph.fromEntities([
 			...square(1, 0, 0),

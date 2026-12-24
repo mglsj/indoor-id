@@ -125,6 +125,15 @@ export class MapLoader<T = Entity> {
 		this.#arrived = [];
 	}
 
+	/**
+	 * The server's data changed beyond what the loader handed over (someone else's edits found
+	 * by an upload's rebase): every tile is downloaded again on the next load. Downloads on
+	 * their way are kept.
+	 */
+	invalidate(): void {
+		this.#loaded.clear();
+	}
+
 	#loadTile(tile: Tile, rank: number): Promise<boolean> {
 		const key = `${tile.z}/${tile.x}/${tile.y}`;
 		if (this.#loaded.has(key)) return Promise.resolve(true);

@@ -22,6 +22,10 @@ If you are looking for an indoor data viewer (a map for browsing existing data),
 - **From other tools**: the [Open in IndoorID userscript](static/indoorid.user.js) adds a link
   to openstreetmap.org, OSMCha and indoor=; `/?source=josm` shows JOSM's active layer,
   read-only (see `/help#elsewhere`).
+- **Languages**: English, plus Czech, German, Spanish, French, Hungarian and Italian from the
+  header's language menu. These translations were machine-made and haven't been reviewed yet:
+  fixes from native speakers are welcome (`messages/{locale}.json`). The help page is English
+  only.
 
 ## Contributing
 

@@ -15,6 +15,7 @@ import { AVAILABLE_ICONS } from "#lib/map/style/icons.ts";
 import type { Entity, EntityId } from "#lib/osm/entity.ts";
 import { Graph } from "#lib/osm/graph.ts";
 import type { Preset, PresetGeometry } from "#lib/presets/presets.ts";
+import { uploadIssues } from "#lib/validation/upload-issues.ts";
 import type { Issue } from "#lib/validation/validate.ts";
 import { Validator } from "#lib/validation/validator.ts";
 import { Catalog, type CatalogOptions } from "./catalog.svelte.ts";
@@ -41,6 +42,8 @@ export interface EditorOptions {
 	readonly loader?: DataSyncOptions["loader"];
 	/** What each upload changed on the server. */
 	readonly onupload?: DataSyncOptions["onupload"];
+	/** Map labels in this language where mapped (the viewer's UI language, R7.5). */
+	readonly nameLocale?: string;
 }
 
 export class Editor {
@@ -94,6 +97,7 @@ export class Editor {
 		schedule,
 		loader,
 		onupload,
+		nameLocale,
 	}: EditorOptions) {
 		this.catalog = catalog instanceof Catalog ? catalog : new Catalog(catalog);
 		const store = new FeatureStore();
@@ -101,6 +105,7 @@ export class Editor {
 			store.update(this.graph, {
 				icons: AVAILABLE_ICONS,
 				presets: this.catalog.presets ?? undefined,
+				...(nameLocale && { locale: nameLocale }),
 			}),
 		);
 		this.inside = $derived(
@@ -172,7 +177,14 @@ export class Editor {
 				changed.add(relation.id);
 			}
 		}
-		const head = this.#validator.issues(this.graph, changed, upgrades);
+		const head = [
+			...this.#validator.issues(this.graph, changed, upgrades),
+			// What the upload would refuse, before Save is pressed (R7.3). A new untagged way is
+			// `missing-tags` already, with a fix.
+			...uploadIssues(this.graph).filter(
+				(i) => !i.id.endsWith(`:${i.entityId}:untagged-way`),
+			),
+		];
 		// New entities (negative ids) have no downloaded issues.
 		const downloaded = [...changed].filter((id) => !id.includes("-"));
 		if (downloaded.length === 0) return head;

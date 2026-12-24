@@ -81,6 +81,22 @@ describe("MapLoader", () => {
 		expect(calls.map((c) => c.bbox)).toEqual([area(100, 200), area(101, 200)]);
 	});
 
+	it("downloads every tile again after `invalidate` (R7.3)", async () => {
+		const { download, calls } = controlledDownload();
+		const loader = new MapLoader({ download, onData: () => {} });
+		const first = loader.load(area(100, 200));
+		await flush();
+		calls[0]?.resolve([]);
+		await first;
+
+		loader.invalidate();
+		const again = loader.load(area(100, 200));
+		await flush();
+		expect(calls).toHaveLength(2);
+		calls[1]?.resolve([]);
+		await again;
+	});
+
 	it("downloads at most 4 tiles at a time", async () => {
 		const { download, calls, maxInFlight } = controlledDownload();
 		const loader = new MapLoader({ download, onData: () => {} });

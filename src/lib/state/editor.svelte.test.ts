@@ -126,6 +126,23 @@ describe("Editor: issues of the edits", () => {
 		]);
 	});
 
+	it("lists what the upload would refuse, before Save (R7.3)", () => {
+		const editor = editorWith([
+			node("n1", {}, [0, 0]),
+			node("n2", {}, [0.0001, 0]),
+			node("n3", {}, [0.0001, 0.0001]),
+			way("w1", ["n1", "n2", "n3"], { indoor: "wall", level: "0" }),
+		]);
+		editor.history.perform((g) => g.remove("n2"), msg("undo_delete"));
+		expect(editor.editIssues).toContainEqual(
+			expect.objectContaining({
+				rule: "upload-problem",
+				severity: "error",
+				entityId: "w1",
+			}),
+		);
+	});
+
 	it("keeps an issue the edit made on a downloaded feature", () => {
 		const editor = editorWith([node("n1", { amenity: "bench" })]);
 		editor.history.perform(

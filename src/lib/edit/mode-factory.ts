@@ -104,6 +104,8 @@ export interface ModeHost {
 	/** The line or area being drawn, null once it ends. */
 	ondrawing(id: EntityId | null): void;
 	readonly tracing: DrawTracing;
+	/** The point tool's windows instead of doors (R7.4). */
+	readonly windows: { on(): boolean; toggle(): void };
 	onrectangle(variant: RectangleVariant): void;
 	/** The measure tool started, for the toolbar's Measure / Guide switch. */
 	onmeasure(tool: MeasureMode): void;
@@ -132,6 +134,7 @@ export function modeFor(kind: ModeKind, host: ModeHost): Mode {
 				level: host.level(),
 				snap,
 				onfinish: host.ondrawn,
+				windows: host.windows,
 			});
 		case "draw-line":
 		case "draw-area":

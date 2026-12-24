@@ -25,8 +25,9 @@ import {
 const FILES = path.join(import.meta.dirname, "files");
 
 /**
- * Tests that import a PDF. They render it in SwiftShader and time out at random on busy CI
- * runners, so CI leaves them out (`--grep-invert @pdf`); `bun run test:e2e` still runs them.
+ * Tests that import a PDF. pdf.js, the plan worker's encoder and SwiftShader take all of a CI
+ * runner's 4 CPUs: two of these at once time out there (R7.7: 8 of 21 runs with two workers,
+ * none with one). CI runs them in a step of their own with `--workers=1`.
  */
 const PDF = { tag: "@pdf" };
 

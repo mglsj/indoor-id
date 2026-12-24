@@ -20,40 +20,41 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 
 ## Status
 
-| Phase  | Scope                                      | Status       |
-| ------ | ------------------------------------------ | ------------ |
-| P0     | Scaffold, tooling, map, URL hash           | Done         |
-| P1     | Core data model (no UI)                    | Done         |
-| P2     | Fast read-only viewer                      | Done         |
-| P3     | Presets, validation, upload                | Done         |
-| P4     | Floor plans                                | Done         |
-| P4.1   | Floor plan layers, edit sessions, align UX | Done         |
-| P5.0–2 | Quick fixes, feature editor, fast core     | Done         |
-| R0     | Fixes and fast feedback (review)           | Done         |
-| R1     | Foundations for editing (review)           | Done         |
-| R2     | Floor plan content model (review)          | Done         |
-| P4.2   | Vector and light raster floor plans        | Done         |
-| R3     | Fixes from the October audit               | Done         |
-| W      | Wiki conformance                           | Done         |
-| L      | Level names in the switcher                | Done         |
-| P5.3   | Geometry editing                           | Done         |
-| R4     | Fixes after P5.3 (review)                  | Done         |
-| R5     | Map shell split (review)                   | Done         |
-| P5.4a  | Autosave and restore                       | Done         |
-| LN     | License notices                            | Done         |
-| V      | Viewer mode (V.1–V.3)                      | Done         |
-| T      | One theme, background pane                 | Done         |
-| C      | CAD-style precision (C.0–C.6)              | C.0–C.6 done |
-| I      | iD's area fill, colours and safeguards     | Done         |
-| B      | Building mode: map and building scopes     | Done         |
-| P5.4b  | Rebase before upload, conflicts            | Done         |
-| W2     | Wiki conformance, November research        | Done         |
-| W3     | Checks from the 2026-11-24 recheck         | Done         |
-| W4     | Conventions from the 2026-11-26 audit      | Done         |
-| P6     | Parity and polish                          | Done         |
-| A      | Accessibility and layout (Nov. audit)      | Done         |
-| R6     | Fixes from the 2026-11-25 code audit       | R6.4 open    |
-| 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later        |
+| Phase  | Scope                                      | Status            |
+| ------ | ------------------------------------------ | ----------------- |
+| P0     | Scaffold, tooling, map, URL hash           | Done              |
+| P1     | Core data model (no UI)                    | Done              |
+| P2     | Fast read-only viewer                      | Done              |
+| P3     | Presets, validation, upload                | Done              |
+| P4     | Floor plans                                | Done              |
+| P4.1   | Floor plan layers, edit sessions, align UX | Done              |
+| P5.0–2 | Quick fixes, feature editor, fast core     | Done              |
+| R0     | Fixes and fast feedback (review)           | Done              |
+| R1     | Foundations for editing (review)           | Done              |
+| R2     | Floor plan content model (review)          | Done              |
+| P4.2   | Vector and light raster floor plans        | Done              |
+| R3     | Fixes from the October audit               | Done              |
+| W      | Wiki conformance                           | Done              |
+| L      | Level names in the switcher                | Done              |
+| P5.3   | Geometry editing                           | Done              |
+| R4     | Fixes after P5.3 (review)                  | Done              |
+| R5     | Map shell split (review)                   | Done              |
+| P5.4a  | Autosave and restore                       | Done              |
+| LN     | License notices                            | Done              |
+| V      | Viewer mode (V.1–V.3)                      | Done              |
+| T      | One theme, background pane                 | Done              |
+| C      | CAD-style precision (C.0–C.6)              | C.0–C.6 done      |
+| I      | iD's area fill, colours and safeguards     | Done              |
+| B      | Building mode: map and building scopes     | Done              |
+| P5.4b  | Rebase before upload, conflicts            | Done              |
+| W2     | Wiki conformance, November research        | Done              |
+| W3     | Checks from the 2026-11-24 recheck         | Done              |
+| W4     | Conventions from the 2026-11-26 audit      | Done              |
+| P6     | Parity and polish                          | Done              |
+| A      | Accessibility and layout (Nov. audit)      | Done              |
+| R6     | Fixes from the 2026-11-25 code audit       | Done              |
+| R7     | What was left, 2026-12-24 (R7.1–R7.9)      | Done (TS 7 waits) |
+| 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later             |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
 
@@ -192,17 +193,17 @@ check in the background every few edits (osm-simple3d-editor `9ed266f`).
 
 From [docs/conventions-2026-11-26.md](docs/conventions-2026-11-26.md) (SIT as edited after the
 Indoor OSM Workshop 2026, the forum, osm-simple3d-editor to `55dde63`), all in one PR (asked by
-the user). Done ✅ (2026-11-26); see "W4" in [docs/history.md](docs/history.md). Left for later:
-showing the level above while drawing a flight (JOSM's level filter, report item 16), the point
-tool choosing a window on a wall (windows are a type in the list for now), and the "watch" list
+the user). Done ✅ (2026-11-26); see "W4" in [docs/history.md](docs/history.md). The level above
+while drawing a flight and the point tool's windows were done in R7.4. Left: the "watch" list
 in the report's section 3 (movable walls, door `direction`, `multilevel_feature`, fractional
 levels, `man_made=tactile_paving`, `units_enclosure`).
 
 ### P6: Parity and polish — M
 
 - ~~Translations~~: the machinery is done ✅ (P6.6, 2026-11-24); see "P6.6" in
-  [docs/history.md](docs/history.md). Left: the UI strings in cs, de, es, fr, hu and it (a few
-  from OsmInEdit so far), and the help page.
+  [docs/history.md](docs/history.md). The UI strings in cs, de, es, fr, hu and it are
+  machine-made ✅ (R7.9, 2026-12-24), open to fixes by native speakers. Left: the help page,
+  English only.
 - ~~Shortcuts help, help pages, indoor= preview, README and usage docs~~: done ✅ (P6.4,
   2026-11-24); see "P6.4" in [docs/history.md](docs/history.md).
 - ~~Reach: userscripts and a read-only `?source=josm`~~: done ✅ (P6.5, 2026-11-24); see
@@ -224,10 +225,10 @@ levels, `man_made=tactile_paving`, `units_enclosure`).
 ### A: Accessibility and layout, from the 2026-11-24 audit — M–L (A.1–A.7) — done
 
 Done ✅ (2026-11-25, PRs #60–#63, #65, #66 and A.7's); see "A" in
-[docs/history.md](docs/history.md). Left for later: popovers (the snapping menu) still render
-outside a landmark (axe's moderate `region`), and the editor itself stays desktop only.
+[docs/history.md](docs/history.md). Popovers outside a landmark were fixed in R7.6; the editor
+itself stays desktop only.
 
-### R6: Fixes from the 2026-11-25 code audit — M–L (R6.1–R6.5) — R6.1–R6.3 and R6.5 done, R6.4 under way
+### R6: Fixes from the 2026-11-25 code audit — M–L (R6.1–R6.5) — done
 
 From the code audit of `master` at `ba63562`, in
 [docs/code-audit-2026-11-25.md](docs/code-audit-2026-11-25.md) (item ids below are the
@@ -249,7 +250,7 @@ report's). One PR per slice, each with a test that fails before the fix.
   M3: `indoor=*` decides before `room=*` (`indoor=area` + `room=toilets` is a space). L2:
   `building=no` is no building, the sub-preset test needs a `/`, `matchScore` has iD's
   `addTags` bonus and `searchable` penalty, country-only presets are left out at build time
-  (3), and door widths read `0,9`, `3'6"` and `36"`. `name:<locale>` labels stay for later.
+  (3), and door widths read `0,9`, `3'6"` and `36"`. `name:<locale>` labels came in R7.5.
 - ~~**R6.3, performance**~~: done ✅ (2026-11-25). M4: `ModeManager` handles a hover (and
   `onpointer`, the labels hidden near the pointer) once a frame, at the last position, as drags
   were. M5: the selection, hover and drawing outlines come from `MARK_SOURCE`, which holds only
@@ -281,12 +282,30 @@ report's). One PR per slice, each with a test that fails before the fix.
   cloud sessions' browser), and the majors osm-auth 4, TypeScript 7 and tailwind-variants 4,
   each on its own once checked.
 
-- **Open: PDF imports time out on CI.** The PDF tests in `floorplans.spec.ts` (142, 168, 219,
-  245, 284) fail at random on CI runners, master included, and pass locally: on CI the plan
-  never appears within 20 s and the plan worker never loads its next chunks. To root-cause
-  in its own PR.
+- ~~**PDF imports time out on CI**~~: root-caused in R7.7.
 
 Open questions in the report (section 5) are asked before R6.1 and R6.4 start.
+
+### R7: What was left — M (R7.1–R7.9)
+
+Asked 2026-12-24 ("complete whatever is left"): the items still open in this plan and the
+audit reports, outside 3D and what was dropped or not done on purpose. One PR per slice.
+
+- ~~**R7.1, the code audit's small nits (L3)**~~: done ✅ (2026-12-24); see "R7" in
+  [docs/history.md](docs/history.md).
+- ~~**R7.2, performance**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
+- ~~**R7.3, uploads and checks**~~: done ✅ (2026-12-24); see "R7" in
+  [docs/history.md](docs/history.md).
+- ~~**R7.4, drawing**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
+- ~~**R7.5, viewer**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
+- ~~**R7.6, accessibility**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
+- ~~**R7.7, PDF imports timing out on CI**~~: done ✅ (2026-12-24); see "R7" in
+  [docs/history.md](docs/history.md).
+- ~~**R7.8, major upgrades**~~: osm-auth 4 and tailwind-variants 4 done ✅ (2026-12-24); see "R7"
+  in [docs/history.md](docs/history.md). Waiting: TypeScript 7 (SvelteKit needs TypeScript 6's
+  JavaScript API) and Playwright 1.66 (the cloud sessions' browser is still 1.63's).
+- ~~**R7.9, translations**~~: done ✅ (2026-12-24), machine-made, marked for review; see "R7"
+  in [docs/history.md](docs/history.md).
 
 ## Later: 3D
 

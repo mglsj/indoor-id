@@ -65,6 +65,7 @@ export const DRAWING_KEYS: readonly KeyEntry[] = [
 	{ combo: "Shift", action: "lock", label: msg("key_lock") },
 	{ combo: "Alt", action: "no-snap", label: msg("key_no_snap") },
 	{ combo: "T", action: "trace", label: msg("key_trace") },
+	{ combo: "O", action: "windows", label: msg("key_windows") },
 ];
 
 /** Keys on the selection: the operations', and moving it with the arrows. */
