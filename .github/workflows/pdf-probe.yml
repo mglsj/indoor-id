@@ -1,0 +1,33 @@
+# Temporary (R7.7): runs only the PDF import tests, several times, keeping traces, to find
+# why they time out on CI runners. Not for merging.
+name: PDF probe
+
+on:
+  pull_request:
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: nproc && free -m
+      - run: bun run test:e2e -- --grep @pdf --repeat-each=3 --workers=${{ matrix.workers }} --trace=on --retries=0
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pdf-probe-${{ matrix.workers }}
+          path: test-results/
+          retention-days: 3
