@@ -2351,3 +2351,13 @@ positions, so nothing moves on screen. Components rendered alone (component test
 - **Not taken:** TypeScript 7.1: `svelte-kit sync` refuses it ("does not provide the JavaScript
   compiler API required by SvelteKit"; TypeScript 7 can only check, as `@typescript/native`).
   Playwright 1.66: pinned to the cloud sessions' Chromium, still 1.63's.
+
+### R7.7: PDF imports timing out on CI — S — done
+
+A probe (draft PR #97) ran only the `@pdf` tests on CI, three times each, with one and with two
+Playwright workers: with one, 21 of 21 passed (5.4 min); with two, 8 of 21 timed out, waiting
+for the plan to be drawn or listed. The runners have 4 CPUs, and one PDF import keeps them busy
+(pdf.js rendering, the plan worker's encoding, SwiftShader drawing), so two at once starve each
+other past the tests' 20 s. The same files loaded in passing and failing runs: no chunk was
+missing. CI now runs the `@pdf` tests again, in a step of their own on the first shard with
+`--workers=1`, after the other tests.

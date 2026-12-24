@@ -21,8 +21,8 @@ bun run bench        # times the core on 10,000 synthetic rooms (scripts/bench-c
 ```
 
 Before pushing, run `lint`, `check`, `test:unit` and `test:e2e`. CI (`.github/workflows/ci.yml`)
-runs the same commands, except the e2e tests tagged `@pdf` (PDF import, too slow for its
-runners), so run those locally when touching PDF import.
+runs the same commands; the e2e tests tagged `@pdf` (PDF import) run in a step of their own
+with one worker, since two at once starve its 4 CPUs.
 
 ## Stack and layout
 
