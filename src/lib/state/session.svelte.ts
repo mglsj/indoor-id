@@ -19,7 +19,7 @@ export interface SessionOptions {
 	readonly auth?: AuthClient;
 }
 
-/** What the session uses of osm-auth (some of it missing from its type definitions). */
+/** What the session uses of osm-auth (4: a class, its errors `OSMAuthError`s). */
 export interface AuthClient {
 	authenticated(): boolean;
 	authenticate(callback: (error: unknown) => void): unknown;
@@ -67,13 +67,13 @@ export class Session {
 		this.#auth = !this.configured
 			? null
 			: (options.auth ??
-				(new osmAuth({
+				new osmAuth({
 					url: this.#oauthUrl,
 					apiUrl: this.#apiUrl,
 					client_id: options.clientId,
 					redirect_uri: options.redirectUri,
 					scope: "read_prefs write_api",
-				}) as unknown as AuthClient));
+				}));
 		this.loggedIn = this.#auth?.authenticated() ?? false;
 		if (this.loggedIn) void this.#loadUser();
 	}

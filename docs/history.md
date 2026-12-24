@@ -2339,3 +2339,15 @@ menus, popovers (the snapping menu), tooltips and dialogs open inside the main l
 of loose in `body` (axe's moderate `region`, left from A). They are placed with fixed
 positions, so nothing moves on screen. Components rendered alone (component tests) still use
 `body`.
+
+### R7.8: Major upgrades — S — osm-auth and tailwind-variants done
+
+- **osm-auth 3.2 → 4.0**: ESM only, `osmAuth` a class (already called with `new`), errors
+  `OSMAuthError`s (still `Error`s, as `Session.login` expects), `popupWindow` now typed, so the
+  cast to `AuthClient` went. The callback page's channel (`osm-api-auth-complete`) is the same.
+- **tailwind-variants 3.3 → 4.2**: the shadcn components use none of what changed
+  (`twMergeConfig`, `experimentalParseClassName`, `lite`); the type check passes.
+- svelte-check 4.7.8 → 4.8.2.
+- **Not taken:** TypeScript 7.1: `svelte-kit sync` refuses it ("does not provide the JavaScript
+  compiler API required by SvelteKit"; TypeScript 7 can only check, as `@typescript/native`).
+  Playwright 1.66: pinned to the cloud sessions' Chromium, still 1.63's.
