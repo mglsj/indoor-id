@@ -53,7 +53,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | P6     | Parity and polish                          | Done              |
 | A      | Accessibility and layout (Nov. audit)      | Done              |
 | R6     | Fixes from the 2026-11-25 code audit       | Done              |
-| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | Done (TS 7 waits) |
+| R7     | What was left, 2026-12-24 (R7.1–R7.9)      | Done (TS 7 waits) |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later             |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -201,8 +201,9 @@ levels, `man_made=tactile_paving`, `units_enclosure`).
 ### P6: Parity and polish — M
 
 - ~~Translations~~: the machinery is done ✅ (P6.6, 2026-11-24); see "P6.6" in
-  [docs/history.md](docs/history.md). Left: the UI strings in cs, de, es, fr, hu and it (a few
-  from OsmInEdit so far), and the help page.
+  [docs/history.md](docs/history.md). The UI strings in cs, de, es, fr, hu and it are
+  machine-made ✅ (R7.9, 2026-12-24), open to fixes by native speakers. Left: the help page,
+  English only.
 - ~~Shortcuts help, help pages, indoor= preview, README and usage docs~~: done ✅ (P6.4,
   2026-11-24); see "P6.4" in [docs/history.md](docs/history.md).
 - ~~Reach: userscripts and a read-only `?source=josm`~~: done ✅ (P6.5, 2026-11-24); see
@@ -285,7 +286,7 @@ report's). One PR per slice, each with a test that fails before the fix.
 
 Open questions in the report (section 5) are asked before R6.1 and R6.4 start.
 
-### R7: What was left — M (R7.1–R7.8)
+### R7: What was left — M (R7.1–R7.9)
 
 Asked 2026-12-24 ("complete whatever is left"): the items still open in this plan and the
 audit reports, outside 3D and what was dropped or not done on purpose. One PR per slice.
@@ -303,6 +304,8 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
 - ~~**R7.8, major upgrades**~~: osm-auth 4 and tailwind-variants 4 done ✅ (2026-12-24); see "R7"
   in [docs/history.md](docs/history.md). Waiting: TypeScript 7 (SvelteKit needs TypeScript 6's
   JavaScript API) and Playwright 1.66 (the cloud sessions' browser is still 1.63's).
+- ~~**R7.9, translations**~~: done ✅ (2026-12-24), machine-made, marked for review; see "R7"
+  in [docs/history.md](docs/history.md).
 
 ## Later: 3D
 

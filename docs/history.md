@@ -2361,3 +2361,12 @@ for the plan to be drawn or listed. The runners have 4 CPUs, and one PDF import 
 other past the tests' 20 s. The same files loaded in passing and failing runs: no chunk was
 missing. CI now runs the `@pdf` tests again, in a step of their own on the first shard with
 `--workers=1`, after the other tests.
+
+### R7.9: The UI in six languages — M — done
+
+The 745 UI strings in `messages/en.json` were machine-translated into Czech, German, Spanish,
+French, Hungarian and Italian (the user chose machine translations marked for review over
+waiting for volunteers). Placeholders and OSM tags (`indoor=room`, `repeat_on`…) are kept as
+they are; the plural messages carry each language's forms (Czech `one`, `few` and other). The
+README says the translations are machine-made and asks native speakers for fixes. The help
+page stays English only.
