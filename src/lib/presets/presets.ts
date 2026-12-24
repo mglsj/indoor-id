@@ -27,6 +27,11 @@ export interface Preset {
 	readonly moreFields: readonly string[];
 	/** What its ⓘ documents, when not its main tag. */
 	readonly reference?: { readonly key?: string; readonly value?: string };
+	/**
+	 * Vertex presets usually found on this line or area, most used first (id-tagging-schema's
+	 * `related.expectedVertices`, and the overlay's for indoor ways). Not exhaustive.
+	 */
+	readonly expectedVertices?: readonly string[];
 }
 
 export interface FieldOption {
@@ -352,13 +357,14 @@ export class PresetIndex {
 
 	/**
 	 * The feature type list before a search: the recently chosen presets (`recent`, by id), the
-	 * indoor defaults and the categories for the geometry, the generic preset, and the feature's
+	 * types the node's ways expect there (`expected`, from `expectedAt`), the indoor defaults and the categories for the geometry, the generic preset, and the feature's
 	 * `current` one when the list doesn't have it.
 	 */
 	listFor(
 		geometry: PresetGeometry,
 		recent: readonly string[],
 		current?: Preset,
+		expected: readonly Preset[] = [],
 	): (Preset | PresetCategory)[] {
 		const items: (Preset | PresetCategory)[] = [];
 		const seen = new Set<string>();
@@ -372,6 +378,7 @@ export class PresetIndex {
 			return preset?.geometry.includes(geometry) ? preset : undefined;
 		};
 		for (const id of recent) add(forGeometry(id));
+		for (const preset of expected) add(forGeometry(preset.id));
 		for (const id of DEFAULT_PRESETS[geometry]) add(forGeometry(id));
 		for (const category of this.#categories) {
 			if (category.members.some((p) => p.geometry.includes(geometry))) {
@@ -381,6 +388,48 @@ export class PresetIndex {
 		add(this.#fallback(geometry));
 		add(current);
 		return items;
+	}
+
+	/**
+	 * The vertex presets a node's ways expect on it (`expectedVertices`; Maid's ADR 0018, after
+	 * the schema's SCHEMA.md): first those more of the ways list, then by the best place in a
+	 * list, then by the ways' order. `ways` are the presets of the node's parent ways, in order;
+	 * a way listed twice counts once, and a sub-preset without a list takes its parent's
+	 * (`building/house` → `building`). Only presets that can be a vertex.
+	 */
+	expectedAt(ways: readonly (Preset | undefined)[]): Preset[] {
+		const found = new Map<
+			string,
+			{ preset: Preset; count: number; place: number; way: number }
+		>();
+		const seen = new Set<string>();
+		ways.forEach((way, wayIndex) => {
+			if (!way || seen.has(way.id)) return;
+			seen.add(way.id);
+			const list = this.#expectedOf(way);
+			list.forEach((id, place) => {
+				const preset = this.#byId.get(id);
+				if (!preset?.geometry.includes("vertex")) return;
+				const hit = found.get(id);
+				if (hit) {
+					hit.count++;
+					hit.place = Math.min(hit.place, place);
+				} else found.set(id, { preset, count: 1, place, way: wayIndex });
+			});
+		});
+		return [...found.values()]
+			.sort((a, b) => b.count - a.count || a.place - b.place || a.way - b.way)
+			.map((hit) => hit.preset);
+	}
+
+	#expectedOf(preset: Preset): readonly string[] {
+		for (let id = preset.id; ; ) {
+			const list = this.#byId.get(id)?.expectedVertices;
+			if (list?.length) return list;
+			const slash = id.lastIndexOf("/");
+			if (slash < 0) return [];
+			id = id.slice(0, slash);
+		}
 	}
 
 	/**

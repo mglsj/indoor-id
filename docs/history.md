@@ -2404,3 +2404,41 @@ the bench had stopped running since P6.6).
 - **L1**: the autosave database closes when a newer tab upgrades it, as the plan store does;
   `editIssues` gets `changes()` once; the loader remembers 1,000 failed tiles at most.
   `previewBuilding` still scans, since `editor.inside` holds drawn features only.
+
+## W5: Updates from the 2026-12-24 recheck (December 2026)
+
+From [docs/updates-2026-12-24.md](updates-2026-12-24.md): the forum, the wiki and the
+mailing lists since the 2026-11-26 audit, osm-simple3d-editor to 2026-12-23, Maid Indoor and
+id-tagging-schema 7.4.0. Simple Indoor Tagging itself didn't change. Items 1–7 and 9 of the
+report were adopted (asked by the user), in one PR.
+
+- **id-tagging-schema 7.4.0** (item 1). `scripts/build-presets.ts` reads it unchanged, and
+  now also keeps each preset's `related.expectedVertices` (`{…}` references resolved, only
+  kept presets) and a local field's `minValue`.
+- **Elevators** (item 2): `level_ref` (the button labels, Tag:highway=elevator 2026-12-17)
+  is one of `indoor/elevator`'s fields, no longer a more field.
+- **Window sizes** (item 3): the window preset's fields are `window:width` and
+  `window:height`, with `window:breast` (the sill) in more fields, as osm-simple3d-editor writes
+  them. Bare `width` and `height` are still more fields, so existing values show.
+- **Expected vertices** (item 4, Maid's ADR 0018): `PresetIndex.expectedAt` gives the vertex
+  presets a node's ways expect, most ways first, then the best place in a list; a sub-preset
+  without a list takes its parent's. The overlay gives walls door and window, rooms, areas,
+  corridors, stairwells and lifts door, level outlines entrance, door and window, buildings
+  entrance and window. The type list before a search shows them after the recent types
+  (`Editor.expectedVerticesOf`). No validation rule.
+- **`room=class` → `room=classroom`** (item 5), an outdated-tags upgrade, on click.
+- **Room numbers** (item 6, after osm-simple3d-editor's room numbering): `presets/sequence.ts`
+  (`nextNumber`, `RefSequences`) suggests the next `ref` from the last two confirmed on the
+  same level of the same scope (`101, 103` → `105`; leading zeros kept); the `ref` text field
+  shows it as its placeholder and takes it with Tab or Enter (`FieldContext.suggestion`). It is
+  never written unasked and lasts until a reload; numbers undone or changed since don't count.
+  `duplicate-ref` (spatial) warns when another room, area or corridor of the same building
+  (by position) has the same number on a level they share, `001` and `1` counted equal;
+  `Outlines` keeps a space's `ref` and forgets the issues of the whole building when one
+  changes.
+- **An open ground floor** (item 7, forum t/148767 #243): already right; a test now keeps an
+  entrance on the footprint above a smaller level outline free of issues.
+- **Hints** (item 9, Maid's third level): `validation/severity.ts` (`severityOf`) makes
+  `unordered-level`, `repeat-on-way`, `one-based-levels` and `small-level-outline` hints.
+  They show in the Inspector with a lightbulb, and `Editor.editIssues` leaves them out, so they
+  are neither counted on the toolbar nor listed in the save dialog.

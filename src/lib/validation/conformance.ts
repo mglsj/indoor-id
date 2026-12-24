@@ -28,6 +28,7 @@ import {
 import type { Graph } from "#lib/osm/graph.ts";
 import type { Tags } from "#lib/osm/tags.ts";
 import type { Outline, Outlines } from "./outlines.ts";
+import { severityOf } from "./severity.ts";
 import type { Issue, IssueRule } from "./validate.ts";
 
 export function conformanceIssues(
@@ -55,7 +56,7 @@ function issue(
 	return {
 		id: `${rule}:${entity.id}${key ? `:${key}` : ""}`,
 		rule,
-		severity: "warning",
+		severity: severityOf(rule),
 		entityId: entity.id,
 		...(at && { at }),
 		message,

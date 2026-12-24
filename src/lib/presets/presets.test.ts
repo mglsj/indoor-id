@@ -275,6 +275,103 @@ describe("PresetIndex.listFor (before a search)", () => {
 	});
 });
 
+describe("PresetIndex.expectedAt (vertex types a node's ways expect)", () => {
+	const v = (id: string) => preset(id, id, ["vertex"], { [id]: "*" });
+	const presets = new PresetIndex(
+		[
+			v("door"),
+			v("window"),
+			v("entrance"),
+			v("gate"),
+			preset("area-only", "Area only", ["area"], { x: "y" }),
+			preset(
+				"indoor/wall",
+				"Wall",
+				["line"],
+				{ indoor: "wall" },
+				{
+					expectedVertices: ["door", "window"],
+				},
+			),
+			preset(
+				"indoor/room",
+				"Room",
+				["area"],
+				{ indoor: "room" },
+				{
+					expectedVertices: ["door"],
+				},
+			),
+			preset(
+				"building",
+				"Building",
+				["area"],
+				{ building: "*" },
+				{
+					expectedVertices: ["entrance", "window", "area-only"],
+				},
+			),
+			preset("building/house", "House", ["area"], { building: "house" }),
+			preset(
+				"barrier/fence",
+				"Fence",
+				["line"],
+				{ barrier: "fence" },
+				{
+					expectedVertices: ["gate"],
+				},
+			),
+		],
+		[],
+	);
+	const at = (...ids: string[]) =>
+		presets.expectedAt(ids.map((id) => presets.preset(id))).map((p) => p.id);
+
+	it("lists a way's expected vertices in its order", () => {
+		expect(at("indoor/wall")).toEqual(["door", "window"]);
+	});
+
+	it("puts first what more of the node's ways expect, then the best place in a list", () => {
+		// Door and window: two ways each, door at the better place; entrance: one way.
+		expect(at("building", "indoor/wall", "indoor/room")).toEqual([
+			"door",
+			"window",
+			"entrance",
+		]);
+		// One way each: the first place in a list wins.
+		expect(at("indoor/room", "barrier/fence", "building")).toEqual([
+			"door",
+			"gate",
+			"entrance",
+			"window",
+		]);
+	});
+
+	it("counts a way passing the node twice once", () => {
+		expect(at("indoor/wall", "indoor/wall", "indoor/room")).toEqual([
+			"door",
+			"window",
+		]);
+	});
+
+	it("takes the parent preset's list when a sub-preset has none", () => {
+		expect(at("building/house")).toEqual(["entrance", "window"]);
+	});
+
+	it("leaves out presets that can't be a vertex, and ways without a list", () => {
+		expect(at("building")).not.toContain("area-only");
+		expect(at()).toEqual([]);
+		expect(presets.expectedAt([undefined])).toEqual([]);
+	});
+
+	it("comes right after the recent types in the list before a search", () => {
+		const expected = presets.expectedAt([presets.preset("indoor/wall")]);
+		expect(
+			presets.listFor("vertex", ["gate"], undefined, expected).map((p) => p.id),
+		).toEqual(["gate", "door", "window", "entrance", "point"]);
+	});
+});
+
 describe("PresetIndex.changePreset, as iD's actionChangePreset", () => {
 	const field = (
 		id: string,

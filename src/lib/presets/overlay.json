@@ -11,7 +11,8 @@
 			},
 			"matchScore": 0.8,
 			"fields": ["level", "level_ref", "name"],
-			"moreFields": ["height"]
+			"moreFields": ["height"],
+			"expectedVertices": ["entrance", "door", "window"]
 		},
 		{
 			"id": "door",
@@ -59,7 +60,8 @@
 			"matchScore": 0.7,
 			"searchable": false,
 			"fields": ["ref", "level_semi", "conveying_escalator"],
-			"moreFields": ["name", "level_ref"]
+			"moreFields": ["name", "level_ref"],
+			"expectedVertices": ["door"]
 		},
 		{
 			"id": "indoor/stairs_open",
@@ -84,7 +86,8 @@
 			},
 			"matchScore": 0.8,
 			"fields": ["ref", "level_semi", "conveying_escalator"],
-			"moreFields": ["name", "level_ref"]
+			"moreFields": ["name", "level_ref"],
+			"expectedVertices": ["door"]
 		},
 		{
 			"id": "indoor/steps_outline",
@@ -127,8 +130,21 @@
 				"window": "*"
 			},
 			"matchScore": 0.9,
-			"fields": ["window", "level", "repeat_on", "width", "height"],
-			"moreFields": ["level_ref", "colour", "material"]
+			"fields": [
+				"window",
+				"level",
+				"repeat_on",
+				"window_width",
+				"window_height"
+			],
+			"moreFields": [
+				"window_breast",
+				"width",
+				"height",
+				"level_ref",
+				"colour",
+				"material"
+			]
 		},
 		{
 			"id": "indoor/column",
@@ -201,6 +217,24 @@
 			"key": "repeat_on",
 			"type": "text",
 			"label": "Also on Levels (repeat_on)"
+		},
+		"window_width": {
+			"key": "window:width",
+			"type": "number",
+			"label": "Window Width",
+			"minValue": 0
+		},
+		"window_height": {
+			"key": "window:height",
+			"type": "number",
+			"label": "Window Height",
+			"minValue": 0
+		},
+		"window_breast": {
+			"key": "window:breast",
+			"type": "number",
+			"label": "Sill Height (window:breast)",
+			"minValue": 0
 		}
 	},
 	"extend": {
@@ -210,7 +244,8 @@
 				"room": "stairs",
 				"stairs": "yes"
 			},
-			"moreFields": ["name", "level_ref"]
+			"moreFields": ["name", "level_ref"],
+			"expectedVertices": ["door"]
 		},
 		"indoor/elevator": {
 			"addTags": {
@@ -218,26 +253,35 @@
 				"elevator": "yes",
 				"highway": "elevator"
 			},
-			"moreFields": ["name", "level_ref"]
+			"moreFields": ["name"],
+			"fields": ["level_ref"],
+			"expectedVertices": ["door"]
 		},
 		"indoor/room": {
 			"geometry": ["point"],
-			"moreFields": ["level_ref"]
+			"moreFields": ["level_ref"],
+			"expectedVertices": ["door"]
 		},
 		"indoor/area": {
-			"moreFields": ["level_ref"]
+			"moreFields": ["level_ref"],
+			"expectedVertices": ["door"]
 		},
 		"indoor/corridor": {
-			"moreFields": ["level_ref"]
+			"moreFields": ["level_ref"],
+			"expectedVertices": ["door"]
 		},
 		"indoor/wall": {
-			"moreFields": ["width", "colour", "material"]
+			"moreFields": ["width", "colour", "material"],
+			"expectedVertices": ["door", "window"]
 		},
 		"indoor/door": {
 			"moreFields": ["level_ref", "colour", "material"]
 		},
 		"entrance": {
 			"moreFields": ["width", "height", "level_ref", "colour", "material"]
+		},
+		"building": {
+			"expectedVertices": ["entrance", "window"]
 		}
 	}
 }

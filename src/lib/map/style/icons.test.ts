@@ -31,15 +31,8 @@ describe("map icons", () => {
 			.map((p) => p.icon)
 			.filter((icon): icon is string => icon !== undefined)
 			.filter((icon) => !AVAILABLE_ICONS.has(icon));
-		// Pinhead 16.26 lacks four icons iD's schema names.
-		expect(new Set(missing)).toEqual(
-			new Set([
-				"pinhead-person_wearing_martial_arts_belt_front_kicking",
-				"pinhead-bagel_seeded",
-				"pinhead-person_squatting_and_person_reaching_up",
-				"pinhead-person_running_after_person",
-			]),
-		);
+		// Schema 7.4.0 no longer names the four icons Pinhead 16.26 lacked.
+		expect(missing).toEqual([]);
 		for (const icon of [
 			"iD-highway-steps",
 			"fas-users",

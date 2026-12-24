@@ -798,5 +798,8 @@
 				"countPlural=*": "és még {count} változás"
 			}
 		}
-	]
+	],
+	"issue_hint": "Tipp",
+	"issue_duplicate_ref": "Az épület ezen szintjén egy másik helyiség száma is {ref}",
+	"field_suggestion": "Javaslat: {value}. A Tab vagy az Enter billentyűvel használható."
 }

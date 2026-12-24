@@ -52,6 +52,8 @@ export const LOCAL_UPGRADES: readonly UpgradeRule[] = [
 	// osm-simple3d-editor `831fc28`: a column is indoor=column, not a room (W2).
 	{ old: { indoor: "room", room: "column" }, replace: { indoor: "column" } },
 	{ old: { indoor: "area", room: "column" }, replace: { indoor: "column" } },
+	// osm-simple3d-editor `b68a88e` (2026-11-27): `room=classroom` is the documented value.
+	{ old: { room: "class" }, replace: { room: "classroom" } },
 	{ old: { indoor: "highway" }, replace: { indoor: "yes" } },
 	{ old: { indoor: "stairs" }, replace: { indoor: "yes" } },
 	{

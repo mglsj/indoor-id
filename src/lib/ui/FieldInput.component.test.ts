@@ -207,3 +207,41 @@ describe("FieldInput over features with different values", () => {
 			.toHaveAttribute("placeholder", MULTIPLE);
 	});
 });
+
+describe("FieldInput: a suggested value", () => {
+	function renderSuggesting(tags: Tags) {
+		const onchange = vi.fn<(change: FieldChange, live?: boolean) => void>();
+		render(FieldInput, {
+			props: {
+				field: field({ key: "ref" }),
+				tags,
+				context: { deprecated: () => [], suggestion: () => "105" },
+				onchange,
+			},
+		});
+		return { onchange, input: page.getByRole("textbox") };
+	}
+
+	it("shows the next room number greyed, and takes it with Enter", async () => {
+		const { onchange, input } = renderSuggesting({});
+		await expect.element(input).toHaveAttribute("placeholder", "105");
+		await expect.element(input).toHaveAccessibleDescription(/105/);
+		expect(onchange).not.toHaveBeenCalled();
+		await input.click();
+		await userEvent.keyboard("{Enter}");
+		expect(onchange).toHaveBeenLastCalledWith({ ref: "105" });
+	});
+
+	it("takes it with Tab too", async () => {
+		const first = renderSuggesting({});
+		await first.input.click();
+		await userEvent.keyboard("{Tab}");
+		expect(first.onchange).toHaveBeenLastCalledWith({ ref: "105" });
+	});
+
+	it("isn't offered over a value", async () => {
+		const { input } = renderSuggesting({ ref: "7" });
+		await expect.element(input).toHaveValue("7");
+		await expect.element(input).not.toHaveAttribute("placeholder", "105");
+	});
+});

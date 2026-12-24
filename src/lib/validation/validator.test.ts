@@ -138,3 +138,43 @@ describe("Validator: issues cached per entity, checked again when an edit affect
 		expect(checked.sort()).toEqual(["n1", "n2", "n3", "w1"]);
 	});
 });
+
+describe("Validator: room numbers across a building", () => {
+	const sq = (
+		id: string,
+		x: number,
+		size: number,
+		tags: Record<string, string>,
+	) => {
+		const s = 0.00001;
+		const n = (i: number, loc: [number, number]) =>
+			node(`n${id.slice(1)}${i}` as `n${number}`, {}, [loc[0] * s, loc[1] * s]);
+		const nodes = [
+			n(0, [x, 0]),
+			n(1, [x + size, 0]),
+			n(2, [x + size, size]),
+			n(3, [x, size]),
+		];
+		const ids = nodes.map((e) => e.id);
+		return [
+			...nodes,
+			way(id as `w${number}`, [...ids, ids[0] as (typeof ids)[number]], tags),
+		];
+	};
+
+	it("checks a far room again when another room of its building takes its number", () => {
+		let graph = Graph.fromEntities([
+			...sq("w1", 0, 200, { building: "yes" }),
+			...sq("w2", 10, 8, { indoor: "room", level: "0", ref: "101" }),
+			...sq("w3", 180, 8, { indoor: "room", level: "0", ref: "102" }),
+		]);
+		const validator = new Validator();
+		const rules = () =>
+			validator.issues(graph, ["w2"], UPGRADES).map((i) => i.rule);
+		expect(rules()).not.toContain("duplicate-ref");
+		graph = changeTags("w3", { indoor: "room", level: "0", ref: "101" })(graph);
+		expect(rules()).toContain("duplicate-ref");
+		graph = changeTags("w3", { indoor: "room", level: "0", ref: "103" })(graph);
+		expect(rules()).not.toContain("duplicate-ref");
+	});
+});

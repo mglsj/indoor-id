@@ -2,6 +2,7 @@
  * Checks entities for tagging problems. Each issue may carry a fix: a graph action, applied
  * through the history like any edit (so it can be undone).
  */
+
 import { changeTags } from "#lib/actions/change-tags.ts";
 import { deleteEntities } from "#lib/actions/delete.ts";
 import { onePerLevel } from "#lib/actions/split-levels.ts";
@@ -31,6 +32,7 @@ import { isClosed, pointInRing, wayLocs } from "#lib/osm/geometry.ts";
 import type { Graph } from "#lib/osm/graph.ts";
 import type { Action } from "#lib/osm/history.ts";
 import { hasInterestingTags, isVertical, type Tags } from "#lib/osm/tags.ts";
+import { severityOf } from "#lib/validation/severity.ts";
 import { buildingIssues } from "./buildings.ts";
 import { conformanceIssues } from "./conformance.ts";
 import { Outlines } from "./outlines.ts";
@@ -64,6 +66,7 @@ export type IssueRule =
 	| "no-level-outline"
 	| "almost-joined"
 	| "crossing-rooms"
+	| "duplicate-ref"
 	| "unsquare-room"
 	| "close-nodes"
 	| "disconnected-path"
@@ -98,7 +101,8 @@ export interface Issue {
 	/** Stable id, `rule:entity`. */
 	readonly id: string;
 	readonly rule: IssueRule;
-	readonly severity: "warning" | "error";
+	/** `error` stops the upload; `hint` is advice shown on the feature only. */
+	readonly severity: "hint" | "warning" | "error";
 	readonly entityId: EntityId;
 	/** The node of the feature's way the issue is at, pointed out on the map (save dialog). */
 	readonly at?: NodeId;
@@ -159,7 +163,7 @@ function issue(
 	return {
 		id: `${rule}:${entity.id}${key ? `:${key}` : ""}`,
 		rule,
-		severity: "warning",
+		severity: severityOf(rule),
 		entityId: entity.id,
 		message,
 		fix,

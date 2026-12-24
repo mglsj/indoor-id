@@ -106,6 +106,30 @@ describe("Editor: issues of the edits", () => {
 		expect(editor.editIssues.map((i) => i.entityId)).toEqual(["n-1"]);
 	});
 
+	it("leaves out hints: they are shown on the feature only", () => {
+		const editor = editorWith([]);
+		editor.history.perform(
+			(g) =>
+				g
+					.replace(node("n-1", {}, [0, 0]))
+					.replace(node("n-2", {}, [0.0001, 0]))
+					.replace(node("n-3", {}, [0.0001, 0.0001]))
+					.replace(
+						way("w-1", ["n-1", "n-2", "n-3", "n-1"], {
+							indoor: "room",
+							level: "1;0",
+						}),
+					),
+			msg("undo_change_tags"),
+		);
+		expect(
+			editor.issuesOf("w-1").map((i) => [i.rule, i.severity]),
+		).toContainEqual(["unordered-level", "hint"]);
+		expect(editor.editIssues.map((i) => i.rule)).not.toContain(
+			"unordered-level",
+		);
+	});
+
 	it("checks the multipolygon a way edited is in", () => {
 		const editor = editorWith([
 			node("n1", {}, [0, 0]),
@@ -244,5 +268,47 @@ describe("commands", () => {
 		});
 		editor.select("n1");
 		expect(editor.floor).toBeNull();
+	});
+});
+
+describe("Editor: room-number suggestions", () => {
+	const room = (id: `w${number}`, level: string, tags = {}) =>
+		way(id, [], { indoor: "room", level, ...tags });
+
+	it("suggests the next number for an empty ref on the same level, from those confirmed", () => {
+		const editor = editorWith([
+			room("w1", "0"),
+			room("w2", "0"),
+			room("w3", "0"),
+			room("w4", "1"),
+		]);
+		const ref = (id: `w${number}`) => editor.graph.entity(id);
+		for (const [id, value] of [
+			["w1", "101"],
+			["w2", "103"],
+		] as const) {
+			editor.history.setTags(id, { indoor: "room", level: "0", ref: value });
+			editor.confirmRef(ref(id) as Entity, "ref");
+		}
+		expect(editor.refSuggestion(ref("w3") as Entity, "ref")).toBe("105");
+		// Not on another level, nor once the room has a number.
+		expect(editor.refSuggestion(ref("w4") as Entity, "ref")).toBe(null);
+		expect(editor.refSuggestion(ref("w2") as Entity, "ref")).toBe(null);
+		// An undone number no longer counts.
+		editor.history.undo();
+		expect(editor.refSuggestion(ref("w3") as Entity, "ref")).toBe("102");
+	});
+
+	it("suggests nothing for features that aren't indoor spaces", () => {
+		const editor = editorWith([
+			node("n1", { amenity: "toilets", level: "0" }),
+			node("n2", { amenity: "toilets", level: "0" }, [0.001, 0]),
+		]);
+		editor.history.setTags("n1", { amenity: "toilets", level: "0", ref: "1" });
+		const n1 = editor.graph.entity("n1") as Entity;
+		editor.confirmRef(n1, "ref");
+		expect(
+			editor.refSuggestion(editor.graph.entity("n2") as Entity, "ref"),
+		).toBe(null);
 	});
 });

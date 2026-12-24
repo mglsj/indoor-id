@@ -804,5 +804,8 @@
 				"countPlural=*": "a {count} dalších změn"
 			}
 		}
-	]
+	],
+	"issue_hint": "Tip",
+	"issue_duplicate_ref": "Jiná místnost v tomto podlaží budovy má číslo {ref}",
+	"field_suggestion": "Návrh: {value}. Stiskněte Tab nebo Enter pro použití."
 }

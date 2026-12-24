@@ -108,6 +108,11 @@ describe("validate: outdated tags", () => {
 			{ indoor: "area", room: "column", level: "0" },
 			{ indoor: "column", level: "0" },
 		],
+		// osm-simple3d-editor `b68a88e`: room=class 768 uses, room=classroom 9,202 (2026-12-24).
+		[
+			{ indoor: "room", room: "class", level: "1" },
+			{ indoor: "room", room: "classroom", level: "1" },
+		],
 		[{ door: "loadingdock" }, { door: "yes", amenity: "loading_dock" }],
 		[{ entrance: "gate" }, { barrier: "gate" }],
 		[
@@ -256,6 +261,8 @@ describe("validate: levels", () => {
 			expect(unordered).toMatchObject([
 				{
 					rule: "unordered-level",
+					// Changes nothing about what the data means (Maid's "Hint" level).
+					severity: "hint",
 					message: msg("issue_unordered_level", {
 						key: "level",
 						value,
@@ -719,6 +726,29 @@ describe("validate: doors and entrances", () => {
 			way("w3", ["n201", "n9", "n202"], { indoor: "wall", level: "0" }),
 		);
 		expect(rulesOf(entities, "n9")).toEqual(["entrance-inside"]);
+	});
+
+	// Forum t/148767 #243 (osm-simple3d-editor `cd8d48a`): an open ground floor under storeys,
+	// its level outline smaller than the footprint; the entrance is on the footprint.
+	it("accepts an open-air entrance on the footprint above a smaller ground floor", () => {
+		const onFootprint = (onWay: boolean) => {
+			const entities = building(
+				{ building: "yes", "building:levels": "3" },
+				{ indoor: "level", level: "0" },
+				node("n9", { entrance: "yes", door: "no", level: "0" }, [0.0001, 0]),
+				node("n301", {}, [0.0001, -0.0001]),
+				way("w3", ["n9", "n301"], { highway: "footway" }),
+			);
+			if (onWay)
+				entities[4] = way(
+					"w1",
+					["n101", "n9", "n102", "n103", "n104", "n101"],
+					{ building: "yes", "building:levels": "3" },
+				);
+			return entities;
+		};
+		expect(rulesOf(onFootprint(false), "n9")).toEqual([]);
+		expect(rulesOf(onFootprint(true), "n9")).toEqual([]);
 	});
 
 	it("accepts an entrance on the outline of its own level (a skybridge's)", () => {

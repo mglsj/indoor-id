@@ -798,5 +798,8 @@
 				"countPlural=*": "e altre {count} modifiche"
 			}
 		}
-	]
+	],
+	"issue_hint": "Suggerimento",
+	"issue_duplicate_ref": "Un altro locale di questo piano dell’edificio ha il numero {ref}",
+	"field_suggestion": "Suggerimento: {value}. Premi Tab o Invio per usarlo."
 }

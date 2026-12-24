@@ -798,5 +798,8 @@
 				"countPlural=*": "et {count} autres modifications"
 			}
 		}
-	]
+	],
+	"issue_hint": "Conseil",
+	"issue_duplicate_ref": "Une autre pièce de ce niveau du bâtiment porte le numéro {ref}",
+	"field_suggestion": "Suggestion : {value}. Appuyez sur Tab ou Entrée pour l’utiliser."
 }

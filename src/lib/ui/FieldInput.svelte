@@ -154,6 +154,13 @@
 	{:else if kind === "textarea"}
 		<TextareaField {field} {tags} {mixed} {locked} {onchange} />
 	{:else}
-		<TextField {field} {tags} {mixed} {locked} {onchange} />
+		<TextField
+			{field}
+			{tags}
+			{mixed}
+			{locked}
+			{onchange}
+			suggestion={context.suggestion?.(field) ?? null}
+		/>
 	{/if}
 </Field.Field>

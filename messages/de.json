@@ -798,5 +798,8 @@
 				"countPlural=*": "und {count} weitere Änderungen"
 			}
 		}
-	]
+	],
+	"issue_hint": "Hinweis",
+	"issue_duplicate_ref": "Ein anderer Raum auf dieser Ebene des Gebäudes hat die Nummer {ref}",
+	"field_suggestion": "Vorschlag: {value}. Mit Tab oder Enter übernehmen."
 }

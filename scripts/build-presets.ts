@@ -103,6 +103,9 @@ for (const [id, preset] of Object.entries(presets)) {
 		fields: preset.fields ?? [],
 		moreFields: preset.moreFields ?? [],
 		reference: preset.reference,
+		// The vertex presets usually found on this line or area, most used first (schema 7.x,
+		// "experimental"); `{id}` references are resolved and unknown ids dropped below.
+		expectedVertices: (preset.related as Json | undefined)?.expectedVertices,
 	};
 	for (const field of [...own.fields, ...own.moreFields] as string[]) {
 		usedFields.add(field);
@@ -116,12 +119,13 @@ const extensions = overlay.extend as Record<string, Json>;
 for (const [id, change] of Object.entries(extensions)) {
 	const preset = outPresets.find((p) => p.id === id);
 	if (!preset) throw new Error(`overlay.json extends a missing preset: ${id}`);
-	for (const key of ["geometry", "fields", "moreFields"]) {
+	for (const key of ["geometry", "fields", "moreFields", "expectedVertices"]) {
 		const more = change[key] as string[] | undefined;
 		if (!more) continue;
 		const now = (preset[key] as string[] | undefined) ?? [];
 		preset[key] = [...now, ...more.filter((v) => !now.includes(v))];
-		if (key !== "geometry") for (const field of more) usedFields.add(field);
+		if (key === "fields" || key === "moreFields")
+			for (const field of more) usedFields.add(field);
 	}
 	if (change.addTags) preset.addTags = change.addTags;
 }
@@ -209,7 +213,7 @@ for (const id of usedFields) {
 		autoSuggestions: field?.autoSuggestions !== false,
 		allowDuplicates: field?.allowDuplicates === true,
 		increment: field?.increment,
-		minValue: field?.minValue,
+		minValue: (local?.minValue as number | undefined) ?? field?.minValue,
 		maxValue: field?.maxValue,
 		urlFormat: field?.urlFormat,
 		pattern: field?.pattern,
@@ -231,6 +235,14 @@ for (const id of usedFields) {
 
 /** Categories of presets, with the kept presets they hold. */
 const keptPresets = new Set(outPresets.map((p) => p.id));
+
+// Expected vertices name kept presets only; `{barrier/gate}` is a reference to one.
+for (const preset of outPresets) {
+	const ids = (preset.expectedVertices as string[] | undefined)
+		?.map((v) => v.replace(/^\{(.*)\}$/, "$1"))
+		.filter((v) => keptPresets.has(v));
+	preset.expectedVertices = ids?.length ? [...new Set(ids)] : undefined;
+}
 const outCategories: Json[] = [];
 for (const [id, category] of Object.entries(categories)) {
 	const members = (category.members as string[]).filter((m) =>

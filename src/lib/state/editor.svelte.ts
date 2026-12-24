@@ -15,6 +15,7 @@ import { AVAILABLE_ICONS } from "#lib/map/style/icons.ts";
 import type { Entity, EntityId } from "#lib/osm/entity.ts";
 import { Graph } from "#lib/osm/graph.ts";
 import type { Preset, PresetGeometry } from "#lib/presets/presets.ts";
+import { RefSequences } from "#lib/presets/sequence.ts";
 import { uploadIssues } from "#lib/validation/upload-issues.ts";
 import type { Issue } from "#lib/validation/validate.ts";
 import { Validator } from "#lib/validation/validator.ts";
@@ -46,6 +47,9 @@ export interface EditorOptions {
 	readonly nameLocale?: string;
 }
 
+/** Indoor spaces numbered like rooms. */
+const ROOM_SPACES = new Set(["room", "area", "corridor"]);
+
 export class Editor {
 	readonly selection = new Selection();
 	/** Undo and redo select again what each step had selected. */
@@ -56,6 +60,8 @@ export class Editor {
 	readonly sync: DataSync;
 	/** The building entered in building mode, or none in map mode (B). */
 	readonly scope = new BuildingScope(() => this.graph);
+	/** Room numbers typed in this session, for the next room's suggestion. */
+	readonly #refs = new RefSequences();
 	/**
 	 * The drawn features shown unfaded (B.1): in a building, those in it; on the map, indoor
 	 * features no building or level outline holds, which can't be entered; in the loose scope
@@ -151,6 +157,52 @@ export class Editor {
 		return this.catalog.presetOf(this.graph, entity);
 	}
 
+	/**
+	 * Where a room's number counts towards a sequence: the building entered (or the map), the
+	 * room's level and the key. Null for features that aren't indoor spaces.
+	 */
+	#refContext(entity: Entity, key: string): string | null {
+		if (!ROOM_SPACES.has(entity.tags.indoor ?? "")) return null;
+		const level = entity.tags.level;
+		if (level === undefined) return null;
+		return `${this.scope.current?.id ?? "map"}|${level}|${key}`;
+	}
+
+	/** A room's number typed and confirmed (left the field): the next room's suggestion. */
+	confirmRef(entity: Entity, key: string): void {
+		const value = entity.tags[key];
+		const context = this.#refContext(entity, key);
+		if (context && value) this.#refs.record(context, entity.id, value);
+	}
+
+	/**
+	 * The number suggested for an indoor space's empty `key` (osm-simple3d-editor's room
+	 * numbering), from the numbers confirmed on its level that are still there.
+	 */
+	refSuggestion(entity: Entity, key: string): string | null {
+		if (entity.tags[key] !== undefined) return null;
+		const context = this.#refContext(entity, key);
+		if (!context) return null;
+		return this.#refs.suggest(context, (id) => {
+			const other = this.graph.entity(id as EntityId);
+			return other && this.#refContext(other, key) === context
+				? other.tags[key]
+				: undefined;
+		});
+	}
+
+	/**
+	 * The vertex types a node's ways expect on it, for the type list before a search (Maid's
+	 * "Expected here"): none for anything but a vertex.
+	 */
+	expectedVerticesOf(entity: Entity): Preset[] {
+		const presets = this.catalog.presets;
+		if (!presets || entity.type !== "node") return [];
+		const ways = this.graph.parentWays(entity.id);
+		if (ways.length === 0) return [];
+		return presets.expectedAt(ways.map((w) => this.presetOf(w)));
+	}
+
 	/** Problems of one entity. */
 	issuesOf(id: EntityId): Issue[] {
 		return this.#validator.issues(this.graph, [id], this.catalog.upgrades);
@@ -173,7 +225,10 @@ export class Editor {
 			}
 		}
 		const head = [
-			...this.#validator.issues(this.graph, changed, upgrades),
+			// Hints are shown on the feature only (`severityOf`).
+			...this.#validator
+				.issues(this.graph, changed, upgrades)
+				.filter((i) => i.severity !== "hint"),
 			// What the upload would refuse, before Save is pressed (R7.3). A new untagged way is
 			// `missing-tags` already, with a fix.
 			...uploadIssues(this.graph, changes).filter(
