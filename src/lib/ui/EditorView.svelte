@@ -161,7 +161,6 @@
 	import BuildingPanel from "#lib/ui/BuildingPanel.svelte";
 	import DrawToolbar from "#lib/ui/DrawToolbar.svelte";
 	import FloorPanel from "#lib/ui/FloorPanel.svelte";
-	import FloorPlansPanel from "#lib/ui/FloorPlansPanel.svelte";
 	import GuidesPane from "#lib/ui/GuidesPane.svelte";
 	import { getHeader, useHeaderSlot } from "#lib/ui/header.svelte.ts";
 	import Inspector from "#lib/ui/Inspector.svelte";
@@ -1708,18 +1707,23 @@
 {/snippet}
 
 {#snippet plansPane(close: () => void)}
-	<FloorPlansPanel
-		{floorplans}
-		{decoders}
-		getView={planView}
-		{level}
-		{toolMessage}
-		onclose={close}
-		onshowlevel={(shown) => (level = shown)}
-		buildings={planBuildings}
-		buildingName={planBuildingName}
-		guides={construction}
-	/>
+	<!-- Loaded when first opened: most sessions never import a plan (audit, section 4). -->
+	{#await import(
+		"#lib/ui/FloorPlansPanel.svelte"
+	) then { default: FloorPlansPanel }}
+		<FloorPlansPanel
+			{floorplans}
+			{decoders}
+			getView={planView}
+			{level}
+			{toolMessage}
+			onclose={close}
+			onshowlevel={(shown) => (level = shown)}
+			buildings={planBuildings}
+			buildingName={planBuildingName}
+			guides={construction}
+		/>
+	{/await}
 {/snippet}
 
 {#snippet mapDataPane(close: () => void)}

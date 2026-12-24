@@ -125,6 +125,21 @@ describe("FeatureStore: features rebuilt only for what changed", () => {
 		expect(after.byId.get("w2")?.properties["@lv"]).toBe(";0;1;1.5;2;");
 	});
 
+	it("drops a level once no feature is on it, and keeps one still in use", () => {
+		const store = new FeatureStore();
+		const graph = rooms().replace(
+			way("w1", ring(1), { indoor: "room", level: "3" }),
+		);
+		expect(update(store, graph).levels).toEqual([0, 1, 2, 3]);
+		// w2 alone held 0 to 2; w1 still holds 3.
+		const moved = graph.replace(
+			way("w2", ring(2), { indoor: "room", level: "3" }),
+		);
+		expect(update(store, moved).levels).toEqual([3]);
+		expect(update(store, moved.remove("w1")).levels).toEqual([3]);
+		expect(update(store, moved.remove("w1").remove("w2")).levels).toEqual([]);
+	});
+
 	it("follows data downloaded under local edits", () => {
 		const store = new FeatureStore();
 		const edited = rooms().replace(
@@ -504,5 +519,38 @@ describe("StoredFeatures.containersAt (M6)", () => {
 			.replace(node(nid(3, 4), {}, [19, 1]));
 		expect(ids(store.update(moved).containersAt([0, 0]))).toEqual(["w2"]);
 		expect(ids(store.update(moved).containersAt([20, 0]))).toEqual(["w3"]);
+	});
+});
+
+describe("FeatureStore: the areas in view", () => {
+	it("gives the areas meeting an extent, kept up to date across edits", () => {
+		const store = new FeatureStore();
+		const graph = Graph.fromEntities([
+			...rooms().entities(),
+			node("n9", { amenity: "toilets", level: "0" }, [0.5, 0.5]),
+		]);
+		const ids = (features: { properties: { "@id": string } }[]) =>
+			features.map((f) => f.properties["@id"]);
+		const around = (x: number) => ({
+			west: x - 2,
+			south: -2,
+			east: x + 2,
+			north: 2,
+		});
+
+		const first = store.update(graph);
+		expect(ids(first.areasIn(around(0)))).toEqual(["w1"]);
+		expect(
+			ids(first.areasIn({ west: -9, south: -9, east: 9, north: 9 })),
+		).toEqual(["w1", "w2"]);
+		const moved = store.update(
+			graph
+				.replace(node("n11", {}, [4.5, -1]))
+				.replace(node("n14", {}, [4.5, 1])),
+		);
+		expect(ids(moved.areasIn(around(5)))).toEqual(["w1", "w2"]);
+		expect(ids(store.update(graph.remove("w2")).areasIn(around(5)))).toEqual(
+			[],
+		);
 	});
 });

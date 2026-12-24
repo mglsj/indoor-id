@@ -188,9 +188,7 @@ export class IndoorMap {
 			north: bounds.getNorth() + dy,
 		};
 		const areas = [];
-		for (const feature of this.#features.byId.values()) {
-			const type = feature.geometry.type;
-			if (type !== "Polygon" && type !== "MultiPolygon") continue;
+		for (const feature of this.#features.areasIn(view)) {
 			areas.push({
 				id: feature.properties["@id"],
 				geometry: feature.geometry as AreaGeometry,

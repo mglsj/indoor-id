@@ -2284,3 +2284,14 @@ Asked 2026-12-24: the items still open in plan.md and the audit reports.
   around its first node, which can sit on the outer itself.
 - A tool or operation key held down runs once (`actsOnRepeat` in `edit/keys.ts`); undo, redo,
   nudges, level steps, zoom, Backspace and typed values still repeat.
+
+### R7.2: Performance left from R6.3 and the audit's section 4 — S — done
+
+- `FeatureStore` keeps how many listed features are on each level, updated as each feature is
+  drafted again, instead of `knownLevels` over every draft on each edit.
+- The partial fill's bands come from `StoredFeatures.areasIn(extent)`, an rbush of the areas'
+  extents, instead of a walk over every feature (and an extent for each) on each edit and
+  `moveend`. Bands are listed by id, so their order doesn't follow the index's.
+- The Floor plans pane (`FloorPlansPanel` with `PlanFiles`, `PlanList`, `PlanTools` and the
+  PDF page dialog) is imported when first opened. The plans on the map, their store and
+  worker load as before. The editor route's chunk went from 483 KB to 342 KB (raw).
