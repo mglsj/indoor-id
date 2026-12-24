@@ -23,6 +23,8 @@ export interface EditorLayerInputs {
 	readonly floorplans: FloorPlans;
 	planMode(): boolean;
 	level(): number;
+	/** The level drawn faintly under the shown one (R7.4: the level above, while drawing a line). */
+	ghostLevel(): number | null;
 	/** The overlay's vertices, midpoints, unmapped floor and cut line. */
 	overlay(): Parameters<EditOverlay["setData"]>[0];
 	selectionColor(): string;
@@ -53,6 +55,7 @@ export function attachEditorLayers(
 ): EditorLayers {
 	const { floorplans } = inputs;
 	$effect(() => indoor.setPlanMode(inputs.planMode()));
+	$effect(() => indoor.setGhostLevel(inputs.ghostLevel()));
 	$effect(() => indoor.setBuildingsVisible(floorplans.buildings.visible));
 
 	const overlay = new EditOverlay(map);

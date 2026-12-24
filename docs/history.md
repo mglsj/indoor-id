@@ -2313,3 +2313,14 @@ Asked 2026-12-24: the items still open in plan.md and the audit reports.
 - **The pre-upload check in the background.** `validation/upload-issues.ts` turns
   `uploadProblems` into `upload-problem` errors (blocking), checked with the edits' other
   issues in idle time; a new untagged way is left to `missing-tags`, which has a fix.
+
+### R7.4: Drawing left from W4 — S — done
+
+- **Windows from the point tool.** `O` in the point tool turns windows on (for the visit,
+  `Precision.windows`; the hint says so): a click that would make a door or an entrance on a
+  wall, a room's side or a building's outline makes `window=yes` + `level` there instead
+  (`placePoint`'s `window`). Off a way, a click still makes a plain point.
+- **The level above while drawing a line.** While the line tool is on, the next level up in
+  the data is drawn faintly in violet under the shown level (`IndoorMap.setGhostLevel`,
+  `GHOST_LAYER`), as JOSM's level filter shows two levels for a flight of stairs. Its nodes
+  aren't snapped to: features on different levels shouldn't share nodes.

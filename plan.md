@@ -53,7 +53,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | P6     | Parity and polish                          | Done           |
 | A      | Accessibility and layout (Nov. audit)      | Done           |
 | R6     | Fixes from the 2026-11-25 code audit       | Done           |
-| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.3 done |
+| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.4 done |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later          |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -193,9 +193,8 @@ check in the background every few edits (osm-simple3d-editor `9ed266f`).
 
 From [docs/conventions-2026-11-26.md](docs/conventions-2026-11-26.md) (SIT as edited after the
 Indoor OSM Workshop 2026, the forum, osm-simple3d-editor to `55dde63`), all in one PR (asked by
-the user). Done ✅ (2026-11-26); see "W4" in [docs/history.md](docs/history.md). Left for later:
-showing the level above while drawing a flight (JOSM's level filter, report item 16), the point
-tool choosing a window on a wall (windows are a type in the list for now), and the "watch" list
+the user). Done ✅ (2026-11-26); see "W4" in [docs/history.md](docs/history.md). The level above
+while drawing a flight and the point tool's windows were done in R7.4. Left: the "watch" list
 in the report's section 3 (movable walls, door `direction`, `multilevel_feature`, fractional
 levels, `man_made=tactile_paving`, `units_enclosure`).
 
@@ -299,8 +298,7 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
 - ~~**R7.2, performance**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
 - ~~**R7.3, uploads and checks**~~: done ✅ (2026-12-24); see "R7" in
   [docs/history.md](docs/history.md).
-- **R7.4, drawing:** the level above shown while drawing a flight of stairs, and the point
-  tool making a window on a wall.
+- ~~**R7.4, drawing**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
 - **R7.5, viewer:** `name:<locale>` labels in the UI's language.
 - **R7.6, accessibility:** popovers (the snapping menu) inside a landmark.
 - **R7.7, PDF imports timing out on CI**, root-caused.

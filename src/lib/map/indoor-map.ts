@@ -67,6 +67,13 @@ const SLOTS: Record<string, Slot> = {
 	"indoor-rails-right": "indoor-lines",
 };
 
+/**
+ * The level above's outlines and lines, drawn faintly while a line is drawn (R7.4: a flight
+ * of stairs reaches it, as JOSM's level filter shows two levels at once).
+ */
+export const GHOST_LAYER = "indoor-ghost";
+const GHOST_COLOR = "#7c3aed";
+
 /** Outlines of the buildings, drawn only in floor plan mode to place plans against. */
 export const BUILDINGS_LAYER = "indoor-buildings";
 /** Magenta stands out on plans and imagery; plans' own colours stay clear of it. */
@@ -205,6 +212,31 @@ export class IndoorMap {
 			this.#bandsShown = true;
 		}
 	};
+
+	#ghost: number | null = null;
+
+	/** Draws the outlines and lines of `level` faintly under the shown level's, or none. */
+	setGhostLevel(level: number | null): void {
+		this.#ghost = level;
+		if (this.#ready) this.#applyGhost();
+	}
+
+	#applyGhost(): void {
+		const level = this.#ghost;
+		if (level !== null) {
+			this.#map.setFilter(GHOST_LAYER, [
+				"all",
+				["!=", ["get", "@lv"], "*"],
+				["in", `;${String(level)};`, ["get", "@lv"]],
+				["!=", ["geometry-type"], "Point"],
+			]);
+		}
+		this.#map.setLayoutProperty(
+			GHOST_LAYER,
+			"visibility",
+			level === null ? "none" : "visible",
+		);
+	}
 
 	/** Shows another level: only the layers' filters change, the data stays. */
 	setLevel(level: number): void {
@@ -563,6 +595,21 @@ export class IndoorMap {
 		for (const layer of indoorLayers(this.#level, this.#look)) {
 			map.addLayer(layer, slotId(SLOTS[layer.id] ?? "indoor-top"));
 		}
+		map.addLayer(
+			{
+				id: GHOST_LAYER,
+				type: "line",
+				source: INDOOR_SOURCE,
+				filter: ["==", ["get", "@lv"], "none"],
+				layout: { visibility: "none" },
+				paint: {
+					"line-color": GHOST_COLOR,
+					"line-width": 2,
+					"line-opacity": 0.6,
+				},
+			},
+			slotId("indoor-lines"),
+		);
 		// Placed among the floor plans, in its place in their stack (`FloorPlanLayers`).
 		map.addLayer(
 			{
@@ -577,6 +624,7 @@ export class IndoorMap {
 		);
 		this.#ready = true;
 		this.#applyPlanMode();
+		this.#applyGhost();
 		map.on("moveend", this.#updateBands);
 		this.#updateBands();
 		for (const [id, use] of this.#uses) {

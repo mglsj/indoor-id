@@ -75,6 +75,7 @@ function host(overrides: Partial<ModeHost> = {}): ModeHost {
 		ondrawn: noop,
 		ondrawing: noop,
 		tracing: { on: () => false, toggle: noop, path: () => null },
+		windows: { on: () => false, toggle: noop },
 		browse: () => ({ hitTest: () => null, select: noop, hover: noop }),
 		transform: () => ({ ids: [], nodes: new Set(), onfinish: noop }),
 		measure: () => ({

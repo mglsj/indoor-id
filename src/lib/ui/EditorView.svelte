@@ -876,6 +876,11 @@
 			floorplans,
 			planMode: () => planMode,
 			level: () => level,
+			// A flight of stairs drawn as a line reaches the level above: shown faintly (R7.4).
+			ghostLevel: () =>
+				drawing === "line" && !planMode
+					? (editor.features.levels.find((l) => l > level) ?? null)
+					: null,
 			overlay: () =>
 				planMode
 					? { type: "FeatureCollection", features: [] }
@@ -1117,6 +1122,10 @@
 				toggle: () => precision.toggleTracing(),
 				path: (from, to) =>
 					tracePath(editor.graph, from, to, (way) => tracesOn(way, level)),
+			},
+			windows: {
+				on: () => precision.windows,
+				toggle: () => precision.toggleWindows(),
 			},
 			onrectangle: (variant) => (rectangleVariant = variant),
 			onmeasure: (tool) => (measureTool = tool),
@@ -1938,11 +1947,14 @@
 				t(
 					drawing === "rectangle" && rectangleVariant === "side"
 						? msg("draw_rectangle_side_hint")
-						: drawing === "measure" && measureVariant === "guide"
-							? msg("guide_hint")
-							: (drawing === "line" || drawing === "area") && precision.tracing
-								? msg("draw_tracing_hint", { hint: t(DRAW_HINTS[drawing]) })
-								: DRAW_HINTS[drawing],
+						: drawing === "point" && precision.windows
+							? msg("draw_point_window_hint")
+							: drawing === "measure" && measureVariant === "guide"
+								? msg("guide_hint")
+								: (drawing === "line" || drawing === "area") &&
+										precision.tracing
+									? msg("draw_tracing_hint", { hint: t(DRAW_HINTS[drawing]) })
+									: DRAW_HINTS[drawing],
 				),
 			)}
 		{:else if scopeControl.enteredHint && !operationNote && !dragHint}
