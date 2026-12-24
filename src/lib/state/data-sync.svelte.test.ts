@@ -157,6 +157,46 @@ describe("DataSync: downloads into the history, uploads from it", () => {
 		expect(retries).toEqual([undefined, 41]);
 	});
 
+	it("rebases a retry once its old changeset is found empty (B3)", async () => {
+		const checked: number[] = [];
+		const loads: number[] = [];
+		const retries: (number | undefined)[] = [];
+		let failures = 1;
+		const { history, sync } = setup({
+			checkRetry: async (id) => void checked.push(id),
+			loadEntities: async () => {
+				loads.push(loads.length);
+				return [];
+			},
+			upload: async (graph, _tags, options) => {
+				retries.push(options?.retryOf);
+				if (failures-- > 0) {
+					throw new OsmApiError("lost", "network", undefined, 41);
+				}
+				return {
+					graph,
+					idMap: new Map(),
+					notDeleted: [],
+					changesetId: 42,
+				};
+			},
+		});
+		history.perform(
+			(graph) => graph.replace(node("n-1", { amenity: "bench" }, [0, 0])),
+			msg("undo_add_point"),
+		);
+
+		await sync.upload({ comment: "One" }).catch(() => undefined);
+		expect(sync.failedChangeset).toBe(41);
+		await sync.upload({ comment: "One" });
+
+		expect(checked).toEqual([41]);
+		// Rebased both times, and sent with no retry left to check.
+		expect(loads).toHaveLength(2);
+		expect(retries).toEqual([undefined, undefined]);
+		expect(sync.failedChangeset).toBeUndefined();
+	});
+
 	it("refuses broken edits before a changeset is opened (W3)", async () => {
 		let uploads = 0;
 		const { history, sync } = setup({

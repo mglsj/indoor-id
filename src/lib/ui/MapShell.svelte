@@ -46,7 +46,7 @@
 		setSolidBackground,
 	} from "#lib/map/background.ts";
 	import { BASEMAP_STYLE, type Imagery } from "#lib/map/backgrounds.ts";
-	import { editedFeatures } from "#lib/map/edited.ts";
+	import { EditedTracker } from "#lib/map/edited.ts";
 	import {
 		formatHash,
 		parseHash,
@@ -222,11 +222,12 @@
 			}),
 		);
 		$effect(() => layers.setInside(editor.inside));
-		// iD's "Highlight changes", in the editor.
+		// iD's "Highlight changes", in the editor: worked out again for what each edit changed.
+		const edits = new EditedTracker();
 		$effect(() =>
 			layers.setEdited(
 				presentation === "edit" && settings.highlightEdits
-					? editedFeatures(editor.graph)
+					? edits.update(editor.graph)
 					: new Map(),
 			),
 		);

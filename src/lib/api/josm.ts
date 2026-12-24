@@ -69,6 +69,8 @@ export class JosmSource implements SyncApi {
 		try {
 			response = await this.#fetch(`${this.#baseUrl}/export`, {
 				cache: "no-store",
+				// JOSM can stall behind a dialog of its own (R8, B1).
+				signal: AbortSignal.timeout(60_000),
 			});
 		} catch (cause) {
 			throw new MessageError(msg("josm_unreachable"), { cause });

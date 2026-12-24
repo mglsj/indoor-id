@@ -3,6 +3,7 @@
  * data loads (a link with `&building=`), and tells which features belong to it
  * (`edit/scope.ts`).
  */
+import { InsideTracker } from "#lib/edit/inside.ts";
 import { inScope, isMapFeature, type Scope, scopeOf } from "#lib/edit/scope.ts";
 import type { IndoorFeature } from "#lib/map/features.ts";
 import type { EntityId, NodeId, RelationId, WayId } from "#lib/osm/entity.ts";
@@ -31,6 +32,8 @@ export class BuildingScope {
 	readonly #graph: () => Graph;
 	/** Buildings and level outlines by position, for `unscoped`. */
 	readonly #outlines = new Outlines();
+	/** What `inside` last found, kept from one graph to the next. */
+	readonly #inside = new InsideTracker();
 	/** The scope last worked out, for this graph and id. */
 	#cache: { graph: Graph; id: ScopeId; scope: Scope | null } | null = null;
 
@@ -83,6 +86,19 @@ export class BuildingScope {
 	 */
 	get active(): boolean {
 		return this.loose || this.id !== null;
+	}
+
+	/**
+	 * Of the features drawn (the feature store's, by id), those in the scope entered, or in map
+	 * mode those `unscoped` gives: worked out again only for what the store built again (R8).
+	 */
+	inside(features: ReadonlyMap<string, IndoorFeature>): ReadonlySet<EntityId> {
+		const scope = this.current;
+		return this.#inside.update(
+			this.#graph(),
+			features,
+			scope ? { scope } : { scope: null, entrances: this.loose },
+		);
 	}
 
 	/** Of these features, those in the scope entered; none in map mode. */

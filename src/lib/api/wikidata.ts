@@ -125,6 +125,7 @@ export class Wikidata {
 	async #get(params: Record<string, string>): Promise<unknown> {
 		const response = await this.#fetch(
 			`${this.#baseUrl}?${new URLSearchParams(params)}`,
+			{ signal: AbortSignal.timeout(20_000) },
 		);
 		if (!response.ok) throw new Error(`Wikidata: HTTP ${response.status}`);
 		const result = (await response.json()) as { error?: { info?: string } };
@@ -202,7 +203,9 @@ export async function searchWikipedia(
 				origin: "*",
 				search: query,
 			};
-	const response = await fetch(`${base}?${new URLSearchParams(params)}`);
+	const response = await fetch(`${base}?${new URLSearchParams(params)}`, {
+		signal: AbortSignal.timeout(20_000),
+	});
 	if (!response.ok) throw new Error(`Wikipedia: HTTP ${response.status}`);
 	const result = (await response.json()) as unknown;
 	if (search) {

@@ -9,20 +9,32 @@
  * tile merged under 500 and 10,000 undo steps (every step is rebased onto the new data), and
  * the full `changes()` scan the Save dialog's issues run, before P5.4a fixes the saved history.
  * C.4: a pointer move while drawing, every snap kind on (angles at 5°, four armed sides and
- * four armed corners, the grid, perpendiculars, crossings), under 2 ms.
+ * four armed corners, the grid, perpendiculars, crossings), under 2 ms. R8: a drag frame inside a
+ * building of the 10,000 rooms (the map's features and what is inside it), and after 10,000
+ * edits (two previews compared), each under a frame.
  */
 import { changeTags } from "#lib/actions/change-tags.ts";
 import { deleteEntities } from "#lib/actions/delete.ts";
+import { InsideTracker } from "#lib/edit/inside.ts";
 import { angleLines } from "#lib/edit/precision/angles.ts";
 import { Inferences } from "#lib/edit/precision/inference.ts";
 import { areaAround, LINE_PIXELS, snapAt } from "#lib/edit/precision/snap.ts";
+import { scopeOf } from "#lib/edit/scope.ts";
 import { diffFeatures, FeatureStore } from "#lib/map/feature-store.ts";
 import { buildFeatures } from "#lib/map/features.ts";
-import type { Entity, Loc, NodeId, WayId } from "#lib/osm/entity.ts";
+import type { Entity, Loc, Node, NodeId, WayId } from "#lib/osm/entity.ts";
 import { fromMercator, toMercator } from "#lib/osm/geometry.ts";
 import { Graph } from "#lib/osm/graph.ts";
 import { History } from "#lib/osm/history.ts";
-import { loadPresetIndex } from "#lib/presets/load.ts";
+import categories from "#lib/presets/generated/categories.json";
+import fields from "#lib/presets/generated/fields.json";
+import presetData from "#lib/presets/generated/presets.json";
+import {
+	type CategoryData,
+	type Field,
+	type Preset,
+	PresetIndex,
+} from "#lib/presets/presets.ts";
 
 const SIDE = 100; // rooms per row: 100 × 100 rooms
 const SIZE = 0.0001; // degrees per room
@@ -110,7 +122,13 @@ function report(name: string, ms: number, target: string) {
 
 const entities = syntheticArea();
 const graph = Graph.fromEntities(entities);
-const presets = await loadPresetIndex();
+// English presets, built here: `presets/load.ts` picks translations with Vite's
+// `import.meta.glob`, which Bun doesn't have.
+const presets = new PresetIndex(
+	presetData as unknown as Preset[],
+	fields as unknown as Field[],
+	categories as unknown as CategoryData[],
+);
 const options = { icons: new Set<string>(), presets };
 const ways = entities.filter((e) => e.type === "way");
 
@@ -305,6 +323,67 @@ report(
 		shown = new Map(next);
 	}),
 	"< 16 ms",
+);
+
+// R8 (P2): drag frames after 10,000 edits: each preview is made from the last step, so two
+// frames are siblings.
+const lastStep = history.graph;
+let previousFrame = lastStep;
+let dragFrame = 0;
+const dragged = (graph: Graph, i: number) => {
+	const node = entities[(i % 1000) * 5] as Node;
+	const loc: Loc = [node.loc[0] + (i % 7) * 1e-8, node.loc[1]];
+	return graph.update((g) => g.replace({ ...node, loc }));
+};
+report(
+	"Drag frame after 10,000 edits",
+	time(10, () => {
+		const preview = dragged(lastStep, dragFrame++);
+		preview.changedSince(previousFrame);
+		previousFrame = preview;
+	}),
+	"< 1 ms (R8)",
+);
+
+// R8 (P1): a drag frame inside a building around every room: the features, and what is in it.
+const around: Entity[] = [
+	[2.3499, 48.8499],
+	[2.3501 + SIDE * SIZE, 48.8499],
+	[2.3501 + SIDE * SIZE, 48.8501 + SIDE * SIZE],
+	[2.3499, 48.8501 + SIDE * SIZE],
+].map((loc, i) => ({
+	type: "node",
+	id: `n${90_000_000 + i}` as NodeId,
+	version: 1,
+	tags: {},
+	loc: loc as Loc,
+}));
+const shell = Graph.fromEntities([
+	...entities,
+	...around,
+	{
+		type: "way",
+		id: "w90000000" as WayId,
+		version: 1,
+		nodes: [...around.map((n) => n.id as NodeId), around[0]?.id as NodeId],
+		tags: { building: "yes" },
+	},
+]);
+const scope = scopeOf(shell, "w90000000" as WayId);
+if (!scope) throw new Error("the building can't be entered");
+const shellStore = new FeatureStore();
+const tracker = new InsideTracker();
+tracker.update(shell, shellStore.update(shell, options).byId, { scope });
+let buildingFrame = 0;
+report(
+	"Drag frame inside a building",
+	time(10, () => {
+		const preview = dragged(shell, buildingFrame++);
+		tracker.update(preview, shellStore.update(preview, options).byId, {
+			scope,
+		});
+	}),
+	"< 16 ms (R8)",
 );
 
 // R4.4: merging a downloaded tile (250 rooms) rebases every undo step onto it.

@@ -262,7 +262,10 @@ export class Taginfo {
 	}
 
 	async #json<T>(url: string): Promise<T[]> {
-		const response = await this.#fetch(url);
+		// Suggestions that take this long aren't wanted any more (R8, B1).
+		const response = await this.#fetch(url, {
+			signal: AbortSignal.timeout(20_000),
+		});
 		if (!response.ok) throw new Error(`taginfo: HTTP ${response.status}`);
 		return ((await response.json()) as Page<T>).data;
 	}

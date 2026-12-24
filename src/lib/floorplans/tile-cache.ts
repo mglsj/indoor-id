@@ -21,6 +21,11 @@ export class TileCache<B extends DecodedTile = ImageBitmap> {
 	readonly #decoded = new Map<object, B>();
 	readonly #decoding = new Map<object, Promise<B | undefined>>();
 	#pinned = new Set<object>();
+	/**
+	 * Tiles `load` gave out since the last `pin`: kept too, so a tile decoded next can't close
+	 * one its caller hasn't pinned yet (R8, B4).
+	 */
+	#lent = new Set<object>();
 	#bytes = 0;
 
 	constructor(decode: (blob: Blob) => Promise<B>, budget = TILE_BUDGET) {
@@ -46,7 +51,10 @@ export class TileCache<B extends DecodedTile = ImageBitmap> {
 	/** Decodes a tile once; undefined when it was forgotten while decoding. */
 	load(key: object, blob: Blob): Promise<B | undefined> {
 		const decoded = this.peek(key);
-		if (decoded) return Promise.resolve(decoded);
+		if (decoded) {
+			this.#lent.add(key);
+			return Promise.resolve(decoded);
+		}
 		let decoding = this.#decoding.get(key);
 		if (!decoding) {
 			decoding = this.#decode(blob).then(
@@ -60,7 +68,8 @@ export class TileCache<B extends DecodedTile = ImageBitmap> {
 					this.#decoded.set(key, bitmap);
 					this.#bytes += size(bitmap);
 					// Kept for whoever asked, who may pin it next.
-					this.#trim(key);
+					this.#lent.add(key);
+					this.#trim();
 					return bitmap;
 				},
 				(error: unknown) => {
@@ -76,6 +85,7 @@ export class TileCache<B extends DecodedTile = ImageBitmap> {
 	/** The tiles on screen, replacing those given before: they are never dropped. */
 	pin(keys: Iterable<object>): void {
 		this.#pinned = new Set(keys);
+		this.#lent.clear();
 		this.#trim();
 	}
 
@@ -84,18 +94,18 @@ export class TileCache<B extends DecodedTile = ImageBitmap> {
 		for (const key of keys) {
 			this.#decoding.delete(key);
 			this.#pinned.delete(key);
+			this.#lent.delete(key);
 			const bitmap = this.#decoded.get(key);
 			if (bitmap) this.#drop(key, bitmap);
 		}
 	}
 
-	/**
-	 * Drops the least recently used tiles not on screen (nor `spared`) until within the budget.
-	 */
-	#trim(spared?: object): void {
+	/** Drops the least recently used tiles not on screen (nor lent) until within the budget. */
+	#trim(): void {
 		for (const [key, bitmap] of this.#decoded) {
 			if (this.#bytes <= this.#budget) return;
-			if (key !== spared && !this.#pinned.has(key)) this.#drop(key, bitmap);
+			if (!this.#pinned.has(key) && !this.#lent.has(key))
+				this.#drop(key, bitmap);
 		}
 	}
 

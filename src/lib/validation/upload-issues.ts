@@ -4,7 +4,7 @@
  * issues list and the save dialog before Save is pressed, not only as a refused upload.
  */
 import { type Message, msg } from "#lib/i18n/messages.ts";
-import type { Graph } from "#lib/osm/graph.ts";
+import type { Changes, Graph } from "#lib/osm/graph.ts";
 import { type UploadProblem, uploadProblems } from "#lib/osm/upload-check.ts";
 import type { Issue } from "./validate.ts";
 
@@ -35,8 +35,11 @@ export function problemMessage(p: UploadProblem): Message {
  * The upload's problems as errors, on the feature to look at: for an element deleted while
  * still used, the one using it (the deleted one can't be shown).
  */
-export function uploadIssues(graph: Graph): Issue[] {
-	return uploadProblems(graph).map((p) => {
+export function uploadIssues(
+	graph: Graph,
+	changes: Changes = graph.changes(),
+): Issue[] {
+	return uploadProblems(graph, changes).map((p) => {
 		const entityId = p.kind === "still-used" && p.other ? p.other : p.id;
 		return {
 			id: `upload-problem:${p.id}:${p.kind}${p.other ? `:${p.other}` : ""}`,

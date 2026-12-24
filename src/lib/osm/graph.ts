@@ -274,7 +274,10 @@ export class Graph {
 	changedSince(other: Graph): Set<EntityId> {
 		// Steps of one history: only what the edits between them set (either way, for undo).
 		if (this.#base === other.#base) {
-			const touched = this.#touchedSince(other) ?? other.#touchedSince(this);
+			const touched =
+				this.#touchedSince(other) ??
+				other.#touchedSince(this) ??
+				this.#touchedSinceCommon(other);
 			if (touched) {
 				const changed = new Set<EntityId>();
 				for (const id of touched) {
@@ -356,6 +359,34 @@ export class Graph {
 			if (graph === ancestor) return ids;
 			if (!graph.#touched) return null;
 			for (const id of graph.#touched) ids.add(id);
+			graph = graph.#parent;
+		}
+		return null;
+	}
+
+	/**
+	 * The ids set on both sides since the last graph this one and `other` both come from, when
+	 * there is one within a few steps: two drag previews are siblings, each made from the
+	 * history's last step (R8, P2). Null otherwise.
+	 */
+	#touchedSinceCommon(other: Graph): Set<EntityId> | null {
+		// This graph's ancestors, each with the ids set from it down to this one.
+		const mine = new Map<Graph, EntityId[]>();
+		const ids: EntityId[] = [];
+		let graph: Graph | undefined = this;
+		for (let step = 0; graph && step <= MAX_CHAIN; step++) {
+			mine.set(graph, [...ids]);
+			if (!graph.#touched) break;
+			ids.push(...graph.#touched);
+			graph = graph.#parent;
+		}
+		const theirs: EntityId[] = [];
+		graph = other;
+		for (let step = 0; graph && step <= MAX_CHAIN; step++) {
+			const common = mine.get(graph);
+			if (common) return new Set([...common, ...theirs]);
+			if (!graph.#touched) return null;
+			theirs.push(...graph.#touched);
 			graph = graph.#parent;
 		}
 		return null;

@@ -56,7 +56,8 @@ export type UploadOutcome =
 export type SyncApi = Pick<
 	OsmApi,
 	"loadMap" | "loadRelation" | "loadEntities" | "upload"
->;
+> &
+	Partial<Pick<OsmApi, "checkRetry">>;
 
 const MERGE_REMOTE = msg("undo_merge_remote");
 
@@ -213,7 +214,13 @@ export class DataSync {
 		changesetTags: Tags,
 		user: string | undefined,
 	): Promise<UploadOutcome> {
-		// A retry of a lost answer checks its changeset first: no rebase, the server has it.
+		// A retry of a lost answer checks its changeset first. Empty, the upload never landed:
+		// it is rebased like any other (R8, B3). A client that can't check alone asks `upload`
+		// to, without a rebase.
+		if (this.failedChangeset !== undefined && this.#api.checkRetry) {
+			await this.#api.checkRetry(this.failedChangeset);
+			this.failedChangeset = undefined;
+		}
 		if (this.failedChangeset === undefined) {
 			const before = this.#history.graph;
 			const current = await this.#api.loadEntities(idsToCheck(before));
