@@ -45,8 +45,16 @@ export function saveHistory<A>(history: History<A>): SavedHistory<A> {
 	return { version: 1, base: [...base.values()], steps: saved, index };
 }
 
-/** The history saved by `saveHistory`, on the base versions it kept. */
+/**
+ * The history saved by `saveHistory`, on the base versions it kept. Throws on a record of
+ * another version or of another shape (R8, B2).
+ */
 export function restoreHistory<A>(saved: SavedHistory<A>): History<A> {
+	if (!isReadable(saved)) {
+		throw new Error(
+			`Saved edits of an unknown format (version ${(saved as { version?: unknown } | null)?.version})`,
+		);
+	}
 	let graph = Graph.fromEntities(saved.base);
 	const steps = saved.steps.map((step, i): Step<A> => {
 		if (i > 0) {
@@ -66,4 +74,22 @@ export function restoreHistory<A>(saved: SavedHistory<A>): History<A> {
 		};
 	});
 	return History.fromSteps(steps, saved.index);
+}
+
+/** Whether a saved record is one `restoreHistory` reads: version 1, with its steps' changes. */
+function isReadable(saved: unknown): boolean {
+	const record = saved as {
+		version?: unknown;
+		base?: unknown;
+		steps?: unknown;
+	} | null;
+	return (
+		record?.version === 1 &&
+		Array.isArray(record.base) &&
+		Array.isArray(record.steps) &&
+		record.steps.length > 0 &&
+		record.steps.every((step: { set?: unknown } | null) =>
+			Array.isArray(step?.set),
+		)
+	);
 }

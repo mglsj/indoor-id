@@ -141,11 +141,21 @@ export class Autosave {
 	}
 
 	#open(): Promise<IDBPDatabase<Schema>> {
-		this.#db ??= openDB<Schema>(this.#name, 1, {
+		if (this.#db) return this.#db;
+		const opening = openDB<Schema>(this.#name, 1, {
 			upgrade(db) {
 				db.createObjectStore("edits", { keyPath: "tab" });
 			},
+			// A newer tab upgrades the schema: this one lets go, and opens again next time (R8).
+			blocking: () => {
+				void opening.then((db) => db.close());
+				if (this.#db === opening) this.#db = undefined;
+			},
+			terminated: () => {
+				if (this.#db === opening) this.#db = undefined;
+			},
 		});
-		return this.#db;
+		this.#db = opening;
+		return opening;
 	}
 }

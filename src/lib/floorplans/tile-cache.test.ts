@@ -63,6 +63,8 @@ describe("TileCache", () => {
 		const bitmapA = await tileCache.load(a, a.blob);
 		const bitmapB = await tileCache.load(b, b.blob);
 		await tileCache.load(c, c.blob);
+		// The map drew them: none is waiting for its caller any more.
+		tileCache.pin([]);
 		// Using "a" makes "b" the least recently used.
 		tileCache.peek(a);
 		await tileCache.load(d, d.blob);
@@ -86,6 +88,22 @@ describe("TileCache", () => {
 		tileCache.pin([b]);
 		expect(bitmapA?.closed).toBe(true);
 		expect(tileCache.peek(a)).toBeUndefined();
+		expect(tileCache.bytes).toBe(400);
+	});
+
+	it("keeps a tile it gave out until the next pin, past its budget (B4)", async () => {
+		const { tileCache } = cache(1);
+		const [a, b] = ["a", "b"].map(key);
+		if (!a || !b) throw new Error("no keys");
+		// Two tiles decoded before the layer pins either.
+		const [bitmapA, bitmapB] = await Promise.all([
+			tileCache.load(a, a.blob),
+			tileCache.load(b, b.blob),
+		]);
+		expect(bitmapA?.closed).toBe(false);
+		expect(bitmapB?.closed).toBe(false);
+		tileCache.pin([b]);
+		expect(bitmapA?.closed).toBe(true);
 		expect(tileCache.bytes).toBe(400);
 	});
 

@@ -2370,3 +2370,37 @@ waiting for volunteers). Placeholders and OSM tags (`indoor=room`, `repeat_on`�
 they are; the plural messages carry each language's forms (Czech `one`, `few` and other). The
 README says the translations are machine-made and asks native speakers for fixes. The help
 page stays English only.
+
+## R8: Fixes from the 2026-12-24 code audit — M — done
+
+The second code audit (24 December) found two full scans on every edit and drag frame, and a
+few bugs; all but one finding are fixed. `bun run bench` measures the new rows (it builds its
+presets itself now: `presets/load.ts` uses Vite's `import.meta.glob`, which Bun doesn't have, and
+the bench had stopped running since P6.6).
+
+- **P2, sibling previews**: two drag previews are made from the same last step, so neither came
+  from the other and `Graph.changedSince` compared every local edit (13 to 60 ms after 10,000
+  edits). It now finds the step both come from within `MAX_CHAIN` and takes what each set since.
+  Bench: "Drag frame after 10,000 edits", under 0.1 ms.
+- **P1, `editor.inside`**: `InsideTracker` (`edit/inside.ts`, held by `BuildingScope.inside`)
+  checks again only the features the feature store built again (it keeps unchanged ones as the
+  same objects), and in map mode those whose middle a changed outline covers; it starts again
+  when another scope is entered or the scope's rings change, and gives the same set when nothing
+  changed. Was 63 to 148 ms a frame in a 10,000-room building; bench "Drag frame inside a
+  building", store and tracker together, 1.4 ms.
+- **P3, "Highlight changes"**: `EditedTracker` (`map/edited.ts`) works out again the entities an
+  edit changed and the ways of the nodes it changed, instead of `changes()` every frame.
+- **P4** stays: `containersAt` doesn't index `type=building` relations or buildings tagged
+  `indoor`, both of which `scopeOf` enters, and the scan runs only on a click.
+- **B1, timeouts**: `OsmApi` requests give up after a minute (the diff upload after five), as a
+  `network` error, which the loader retries and the upload treats as "may have applied";
+  taginfo, Wikidata, Wikipedia and the OSM wiki after 20 s, JOSM after a minute.
+- **B2, autosave**: `restoreHistory` refuses a record of another version or shape, and
+  `EditAutosave.start` leaves such a record where it is (a newer version may read it) and goes
+  on saving this tab's edits; it used to stop autosaving for the session.
+- **B3, retries**: `OsmApi.checkRetry` checks the old changeset on its own; when it's empty,
+  `DataSync` clears it and rebases as for any upload.
+- **B4, tile cache**: tiles `load` gave out stay until the next `pin`.
+- **L1**: the autosave database closes when a newer tab upgrades it, as the plan store does;
+  `editIssues` gets `changes()` once; the loader remembers 1,000 failed tiles at most.
+  `previewBuilding` still scans, since `editor.inside` holds drawn features only.

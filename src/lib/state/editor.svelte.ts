@@ -108,13 +108,7 @@ export class Editor {
 				...(nameLocale && { locale: nameLocale }),
 			}),
 		);
-		this.inside = $derived(
-			this.scope.current
-				? this.scope.members(this.features.byId.keys() as Iterable<EntityId>)
-				: (this.scope.unscoped(this.features.byId.values(), {
-						entrances: this.scope.loose,
-					}) as Set<EntityId>),
-		);
+		this.inside = $derived(this.scope.inside(this.features.byId));
 		this.floors = $derived(
 			this.scope.current
 				? scopeFloors(this.graph, this.scope.current, this.inside)
@@ -168,7 +162,8 @@ export class Editor {
 	 * rest of the building.
 	 */
 	get editIssues(): Issue[] {
-		const { created, modified } = this.graph.changes();
+		const changes = this.graph.changes();
+		const { created, modified } = changes;
 		const { upgrades } = this.catalog;
 		const changed = new Set([...created, ...modified].map((e) => e.id));
 		// A way edited can break the multipolygon it is in.
@@ -181,7 +176,7 @@ export class Editor {
 			...this.#validator.issues(this.graph, changed, upgrades),
 			// What the upload would refuse, before Save is pressed (R7.3). A new untagged way is
 			// `missing-tags` already, with a fix.
-			...uploadIssues(this.graph).filter(
+			...uploadIssues(this.graph, changes).filter(
 				(i) => !i.id.endsWith(`:${i.entityId}:untagged-way`),
 			),
 		];

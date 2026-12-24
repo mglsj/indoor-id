@@ -5,7 +5,7 @@
  * nobody edited is the server's business.
  */
 import { type Entity, type EntityId, isNewId, type NodeId } from "./entity.ts";
-import type { Graph } from "./graph.ts";
+import type { Changes, Graph } from "./graph.ts";
 import { hasInterestingTags } from "./tags.ts";
 
 export type UploadProblemKind =
@@ -32,8 +32,11 @@ export interface UploadProblem {
 }
 
 /** What is wrong with uploading the edits of `graph`; empty when it can go. */
-export function uploadProblems(graph: Graph): UploadProblem[] {
-	const { created, modified, deleted } = graph.changes();
+export function uploadProblems(
+	graph: Graph,
+	changes: Changes = graph.changes(),
+): UploadProblem[] {
+	const { created, modified, deleted } = changes;
 	const problems: UploadProblem[] = [];
 	const seen = new Set<EntityId>();
 	for (const entity of [...created, ...modified, ...deleted]) {

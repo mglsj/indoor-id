@@ -54,6 +54,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | A      | Accessibility and layout (Nov. audit)      | Done              |
 | R6     | Fixes from the 2026-11-25 code audit       | Done              |
 | R7     | What was left, 2026-12-24 (R7.1–R7.9)      | Done (TS 7 waits) |
+| R8     | Fixes from the 2026-12-24 code audit       | Done              |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later             |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -306,6 +307,13 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
   JavaScript API) and Playwright 1.66 (the cloud sessions' browser is still 1.63's).
 - ~~**R7.9, translations**~~: done ✅ (2026-12-24), machine-made, marked for review; see "R7"
   in [docs/history.md](docs/history.md).
+
+### R8: Fixes from the 2026-12-24 code audit — M
+
+~~Asked 2026-12-24 ("yes fix it")~~: done ✅ (2026-12-24); see "R8" in
+[docs/history.md](docs/history.md). Left as they were: P4 (scopes at a click through the
+container index) and `previewBuilding` through `editor.inside`, which would change what is
+found.
 
 ## Later: 3D
 
