@@ -175,4 +175,37 @@ describe("generated presets", () => {
 			"building/residential",
 		]);
 	});
+
+	it("offers the elevator's button labels (level:ref) without a click", () => {
+		// Tag:highway=elevator, 2026-12-17: level:ref gives the button labels.
+		expect(index.preset("indoor/elevator")?.fields).toContain("level_ref");
+	});
+
+	it("gives windows their own sizes and sill height, as osm-simple3d-editor reads them", () => {
+		const window = index.match({ window: "yes" }, "vertex");
+		const { fields, moreFields } = index.fieldsOf(window);
+		expect(fields.map((f) => f.key)).toEqual(
+			expect.arrayContaining(["window:width", "window:height"]),
+		);
+		expect(moreFields.map((f) => f.key)).toEqual(
+			expect.arrayContaining(["window:breast", "width", "height"]),
+		);
+		expect(fields.find((f) => f.key === "window:width")?.minValue).toBe(0);
+	});
+
+	it("knows which vertices a wall, a room and a building expect", () => {
+		expect(index.preset("indoor/wall")?.expectedVertices).toEqual([
+			"door",
+			"window",
+		]);
+		expect(index.preset("indoor/room")?.expectedVertices).toEqual(["door"]);
+		expect(index.preset("building")?.expectedVertices).toEqual([
+			"entrance",
+			"window",
+		]);
+		// From the schema itself, `{…}` references resolved.
+		expect(index.preset("barrier/fence")?.expectedVertices?.[0]).toBe(
+			"barrier/gate",
+		);
+	});
 });

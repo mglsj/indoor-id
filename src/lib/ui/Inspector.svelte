@@ -3,6 +3,7 @@
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ExternalLink from "@lucide/svelte/icons/external-link";
+	import Lightbulb from "@lucide/svelte/icons/lightbulb";
 	import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 	import X from "@lucide/svelte/icons/x";
 	import { untrack } from "svelte";
@@ -147,6 +148,7 @@
 			{geometry}
 			current={preset}
 			recent={editor.catalog.recentPresets.list(geometry)}
+			expected={editor.expectedVerticesOf(entity)}
 			onchoose={choose}
 			oncancel={() => (choosing = false)}
 			docs={editor.catalog.services.wikibase
@@ -206,9 +208,19 @@
 					>
 						<div class="flex flex-col gap-2">
 							{#each issues as issue (issue.id)}
-								<Alert.Root role="note">
-									<TriangleAlert />
-									<Alert.Description>{t(issue.message)}</Alert.Description>
+								<!-- A hint is advice that changes nothing in the data (Maid's level). -->
+								<Alert.Root role="note" data-severity={issue.severity}>
+									{#if issue.severity === "hint"}
+										<Lightbulb />
+									{:else}
+										<TriangleAlert />
+									{/if}
+									<Alert.Description>
+										{#if issue.severity === "hint"}
+											<span class="sr-only">{t(msg("issue_hint"))}:</span>
+										{/if}
+										{t(issue.message)}
+									</Alert.Description>
 									{@const shownFix = fixOf(issue, level)}
 									{#if shownFix}
 										<div class="col-start-2 mt-2">

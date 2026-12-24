@@ -25,6 +25,8 @@
 		current: Preset | undefined;
 		/** Ids of the types chosen last for this geometry, newest first. */
 		recent: readonly string[];
+		/** The types the node's ways expect there, listed after the recent ones. */
+		expected?: readonly Preset[];
 		onchoose: (preset: Preset) => void;
 		/** Escape: back to the editor without a change. */
 		oncancel: () => void;
@@ -32,8 +34,16 @@
 		docs?: (reference: Reference) => Promise<TagDocs | null>;
 	}
 
-	let { presets, geometry, current, recent, onchoose, oncancel, docs }: Props =
-		$props();
+	let {
+		presets,
+		geometry,
+		current,
+		recent,
+		expected = [],
+		onchoose,
+		oncancel,
+		docs,
+	}: Props = $props();
 
 	/** Rows whose documentation is shown, by value. */
 	const documented = new SvelteSet<string>();
@@ -59,7 +69,7 @@
 	const items = $derived(
 		searching
 			? presets.search(query, geometry)
-			: presets.listFor(geometry, recent, current),
+			: presets.listFor(geometry, recent, current, expected),
 	);
 
 	const isCategory = (item: Preset | PresetCategory): item is PresetCategory =>

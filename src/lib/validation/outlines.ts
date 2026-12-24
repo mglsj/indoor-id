@@ -44,6 +44,8 @@ export interface Outline {
 	readonly nonExistent?: Levels;
 	/** A building's levels (`building:levels`, `min_level`/`max_level`…), if it says. */
 	readonly buildingLevels?: Levels;
+	/** An indoor space's number (`ref`), for `duplicate-ref`. */
+	readonly ref?: string;
 }
 
 /**
@@ -148,6 +150,9 @@ export class Outlines {
 		const extents: Extent[] = [];
 		for (const id of ways) {
 			const old = this.#items.get(id);
+			// A room's number is compared with the other rooms of its building (duplicate-ref).
+			if (old?.outline.ref !== undefined)
+				extents.push(...this.#buildingsOf(old));
 			if (old) {
 				this.#index.remove(old);
 				this.#items.delete(id);
@@ -159,6 +164,8 @@ export class Outlines {
 				this.#index.insert(item);
 				this.#items.set(id, item);
 				extents.push(item.outline.extent);
+				if (item.outline.ref !== undefined)
+					extents.push(...this.#buildingsOf(item));
 			}
 			for (const old of this.#wallItems.get(id) ?? []) {
 				this.#walls.remove(old);
@@ -173,6 +180,22 @@ export class Outlines {
 			}
 		}
 		return extents;
+	}
+
+	/** The extents of the buildings an outline lies in. */
+	#buildingsOf(item: Item): Extent[] {
+		const { extent } = item.outline;
+		return this.#index
+			.search(item)
+			.filter(
+				(b) =>
+					b.outline.building &&
+					b.minX <= extent.west &&
+					b.minY <= extent.south &&
+					b.maxX >= extent.east &&
+					b.maxY >= extent.north,
+			)
+			.map((b) => b.outline.extent);
 	}
 
 	/** The outline of a way, if it is one. */
@@ -313,6 +336,7 @@ function itemOf(graph: Graph, way: Way): Item | null {
 			: null,
 		...(nonExistent && { nonExistent }),
 		...(buildingLevels && { buildingLevels }),
+		...(indoor && tags.ref !== undefined && { ref: tags.ref }),
 	};
 	return {
 		minX: extent.west,

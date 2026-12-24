@@ -33,7 +33,7 @@
         "@inlang/paraglide-js": "3.2.2",
         "@mapbox/maki": "8.2.0",
         "@maplibre/maplibre-gl-style-spec": "26.9.0",
-        "@openstreetmap/id-tagging-schema": "7.3.0",
+        "@openstreetmap/id-tagging-schema": "7.4.0",
         "@playwright/test": "1.63.0",
         "@rapideditor/temaki": "5.13.0",
         "@sveltejs/adapter-static": "4.0.1",
@@ -200,7 +200,7 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
-    "@openstreetmap/id-tagging-schema": ["@openstreetmap/id-tagging-schema@7.3.0", "", {}, "sha512-z2nQgHLNwCjebDxlKBaERjg02UmcJyemAtsXExJFlXNNc4K9l7EdtfkGs064Y0IgzUltmUxM/FeUBRyhb4kv6w=="],
+    "@openstreetmap/id-tagging-schema": ["@openstreetmap/id-tagging-schema@7.4.0", "", {}, "sha512-xWLCFcleu2A/rJxrC5qtXlm4nmyllbStgffotzNiSsP8yR8ugUk8Qfl87LHiX/kf9mY4aMcW/eQj247EpLIlTg=="],
 
     "@oxc-minify/binding-android-arm-eabi": ["@oxc-minify/binding-android-arm-eabi@0.136.0", "", { "os": "android", "cpu": "arm" }, "sha512-gk1jzky1vLeOcK7w9Ib2RT/UooZ7O21s8YSeXCsy4tzsmguKb3Cbsv/Ra2fKhMp4mKeKCzvC1Xa41OfSBWfWdQ=="],
 

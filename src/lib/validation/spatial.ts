@@ -47,6 +47,7 @@ export function spatialIssues(
 		...noLevelOutline(graph, entity, outlines),
 		...almostJoined(graph, entity, outlines),
 		...crossingRooms(graph, entity, outlines),
+		...duplicateRef(graph, entity, outlines),
 		...unsquare(graph, entity),
 		...closeNodes(graph, entity),
 		...disconnectedPath(graph, entity),
@@ -327,6 +328,58 @@ function crossingRooms(
 				key: other.id,
 			}),
 		);
+	}
+	return issues;
+}
+
+/** Spaces numbered like rooms. */
+const NUMBERED = new Set(["room", "area", "corridor"]);
+
+/** A room number for comparing: `001` and `1` are one number, other refs as written. */
+function refKey(ref: string): string {
+	const trimmed = ref.trim();
+	return /^\d+$/.test(trimmed) ? String(Number(trimmed)) : trimmed;
+}
+
+/**
+ * A room number (`ref`) another room, area or corridor of the same building has on a level
+ * they share (osm-simple3d-editor `2cb557f`, 2026-12-11). The building is found by
+ * position, as everywhere else; two rooms in no building are never compared.
+ */
+function duplicateRef(
+	graph: Graph,
+	entity: Entity,
+	outlines: Outlines,
+): Issue[] {
+	if (entity.type !== "way") return [];
+	const self = outlines.get(entity.id);
+	if (!self?.ref || !NUMBERED.has(self.indoor ?? "")) return [];
+	const key = refKey(self.ref);
+	const centre = centreOf(graph, entity);
+	if (!centre) return [];
+	const buildings = outlines.at(centre).filter((o) => o.building);
+	const issues: Issue[] = [];
+	const seen = new Set<string>();
+	for (const building of buildings) {
+		for (const other of outlines.within(building.extent)) {
+			if (other.id === self.id || seen.has(other.id)) continue;
+			if (!other.ref || !NUMBERED.has(other.indoor ?? "")) continue;
+			if (refKey(other.ref) !== key) continue;
+			if (self.levels && other.levels && !overlap(self.levels, other.levels))
+				continue;
+			const way = graph.entity(other.id);
+			const at = way?.type === "way" ? centreOf(graph, way) : null;
+			if (!at || !outlines.at(at).some((o) => o.id === building.id)) continue;
+			seen.add(other.id);
+			issues.push(
+				issue(
+					"duplicate-ref",
+					entity,
+					msg("issue_duplicate_ref", { ref: self.ref }),
+					{ key: other.id },
+				),
+			);
+		}
 	}
 	return issues;
 }

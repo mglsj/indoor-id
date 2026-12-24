@@ -28,6 +28,11 @@ export interface FieldContext {
 	 * Wikipedia article of a Wikidata item that way); dropped if anything was done since.
 	 */
 	readonly amend?: (work: Promise<(tags: Tags) => Tags | null>) => void;
+	/**
+	 * A value offered for the field while it is empty (the next room number), shown greyed
+	 * and taken with Tab or Enter; never written unasked.
+	 */
+	readonly suggestion?: (field: Field) => string | null;
 	/** Wikidata, for the wikidata and wikipedia fields. */
 	readonly wikidata?: Pick<Wikidata, "search" | "entity" | "itemsByTitle">;
 	/** Wikipedia article titles for a language and a text. */

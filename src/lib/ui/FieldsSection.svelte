@@ -113,6 +113,10 @@
 				? (reference: TagReference) => wikibase.docs(reference)
 				: undefined;
 		},
+		suggestion: (field) =>
+			entities.length === 1 && field.key === "ref"
+				? editor.refSuggestion(entity, field.key)
+				: null,
 		nearby: (key, part) =>
 			addressSuggestions(editor.graph, entity.id, part, key).map(
 				(s) => s.value,
@@ -122,6 +126,11 @@
 	/** Applies a field's change to every feature's tags as they are now (`live` while typing). */
 	function setField(change: FieldChange, live = false) {
 		editor.history.patchTags(ids, change, { live });
+		// A room number confirmed: the next room is offered the one after it.
+		if (!live && entities.length === 1) {
+			const now = editor.graph.entity(entity.id);
+			if (now) editor.confirmRef(now, "ref");
+		}
 	}
 
 	/** Each feature's tags made into others, as a change of only what differs. */

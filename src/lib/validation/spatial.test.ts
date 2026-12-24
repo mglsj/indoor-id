@@ -213,6 +213,62 @@ describe("crossing rooms", () => {
 	});
 });
 
+describe("duplicate room numbers", () => {
+	const building = square("w1", 0, 0, 40, { building: "yes" });
+	const room = (id: WayId, x: number, tags: Tags) =>
+		square(id, x, 5, 8, { ...ROOM, ...tags });
+
+	// osm-simple3d-editor `2cb557f`: a number already used on the same floor is flagged.
+	it("flags a room number used twice on one level of a building", () => {
+		const entities = [
+			...building,
+			...room("w2", 2, { ref: "101" }),
+			...room("w3", 20, { ref: "101" }),
+		];
+		expect(rulesOf(entities, "w2")).toContain("duplicate-ref");
+		expect(rulesOf(entities, "w3")).toContain("duplicate-ref");
+	});
+
+	it("counts 001 and 1 as one number", () => {
+		const entities = [
+			...building,
+			...room("w2", 2, { ref: "001" }),
+			...room("w3", 20, { ref: "1" }),
+		];
+		expect(rulesOf(entities, "w2")).toContain("duplicate-ref");
+	});
+
+	it("leaves alone numbers on other levels, in other buildings or different", () => {
+		const other = square("w9", 100, 0, 40, { building: "yes" });
+		const cases: Entity[][] = [
+			[
+				...building,
+				...room("w2", 2, { ref: "101" }),
+				...room("w3", 20, { ref: "102" }),
+			],
+			[
+				...building,
+				...room("w2", 2, { ref: "101" }),
+				...room("w3", 20, { ref: "101", level: "1" }),
+			],
+			[
+				...building,
+				...other,
+				...room("w2", 2, { ref: "101" }),
+				...room("w3", 110, { ref: "101" }),
+			],
+			[
+				...building,
+				...room("w2", 2, { ref: "A1" }),
+				...room("w3", 20, { ref: "a1" }),
+			],
+		];
+		for (const entities of cases) {
+			expect(rulesOf(entities, "w2")).not.toContain("duplicate-ref");
+		}
+	});
+});
+
 describe("unsquare rooms", () => {
 	it("flags a room 2° off square, fixed by squaring it", () => {
 		// The top right corner pulled 0.35 units right: about 2° off.

@@ -54,6 +54,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | A      | Accessibility and layout (Nov. audit)      | Done              |
 | R6     | Fixes from the 2026-11-25 code audit       | Done              |
 | R7     | What was left, 2026-12-24 (R7.1–R7.9)      | Done (TS 7 waits) |
+| W5     | Updates from the 2026-12-24 recheck        | Done              |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later             |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -306,6 +307,16 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
   JavaScript API) and Playwright 1.66 (the cloud sessions' browser is still 1.63's).
 - ~~**R7.9, translations**~~: done ✅ (2026-12-24), machine-made, marked for review; see "R7"
   in [docs/history.md](docs/history.md).
+
+### W5: Updates from the 2026-12-24 recheck — S–M — done
+
+From [docs/updates-2026-12-24.md](docs/updates-2026-12-24.md) (forum, wiki and mailing lists
+since 2026-11-26, osm-simple3d-editor to 2026-12-23, Maid Indoor, id-tagging-schema 7.4.0).
+Items 1–7 and 9 adopted in one PR (asked by the user); see "W5" in
+[docs/history.md](docs/history.md). Not adopted on purpose: item 10 (`repeat_on` on ways). Left:
+corridor ends drawn dashed (item 8), reading osm-simple3d-editor's floor plan XMP (item 11,
+ask its author first), DXF floor plans, and the report's watch list (tactile indicators,
+cubicles, wall and floor colours, `depth` and levels from `height` for 3D.3).
 
 ## Later: 3D
 

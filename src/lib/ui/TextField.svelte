@@ -40,6 +40,8 @@
 		onchange: (patch: TagPatch, live?: boolean) => void;
 		/** More buttons at the end of the input (a localized field's "Add translation"). */
 		extra?: Snippet;
+		/** A value offered while the field is empty: shown greyed, taken with Tab or Enter. */
+		suggestion?: string | null;
 	}
 
 	let {
@@ -49,6 +51,7 @@
 		locked,
 		onchange,
 		extra,
+		suggestion = null,
 	}: Props = $props();
 
 	const id = $derived(fieldInputId(field));
@@ -84,6 +87,20 @@
 		// Even unchanged: leaving the field ends the undo step typing made (the editor makes
 		// no step for tags left as they were).
 		onchange(textPatch(field, tags, value));
+	}
+
+	/** The suggestion, while nothing is typed (osm-simple3d-editor's room numbering). */
+	const offered = $derived(
+		suggestion && !typed && !current.mixed && !locked ? suggestion : null,
+	);
+
+	/** Tab or Enter in an empty field takes the suggestion. */
+	function takeSuggestion(event: KeyboardEvent) {
+		if (!offered || (event.key !== "Tab" && event.key !== "Enter")) return;
+		if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
+			return;
+		if (event.key === "Enter") event.preventDefault();
+		commit(offered);
 	}
 
 	/** The link button's name: where it goes. */
@@ -142,7 +159,9 @@
 		value={current.value}
 		placeholder={current.mixed
 			? t(msg("field_multiple_values"))
-			: (field.placeholder ?? t(msg("field_unknown")))}
+			: (offered ?? field.placeholder ?? t(msg("field_unknown")))}
+		aria-describedby={offered ? `${id}-suggestion` : undefined}
+		onkeydown={takeSuggestion}
 		title={field.key && current.value
 			? `${field.key}=${current.value}`
 			: undefined}
@@ -158,6 +177,11 @@
 		}}
 	/>
 	<InputGroup.Addon align="inline-end">
+		{#if offered}
+			<span id="{id}-suggestion" class="sr-only"
+				>{t(msg("field_suggestion", { value: offered }))}</span
+			>
+		{/if}
 		<LengthIndicator value={typed} />
 		{#if isNumber}
 			{@const increment = field.increment ?? 1}
