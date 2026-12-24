@@ -234,3 +234,16 @@ test("PageUp and PageDown change the level (A.6)", async ({ page }) => {
 	await page.keyboard.press("PageDown");
 	await expect(page.getByTestId("level")).toHaveAttribute("data-level", "0");
 });
+
+test("menus, popovers and tooltips open inside the main landmark (R7.6)", async ({
+	page,
+}) => {
+	await openBuilding(page);
+	await page.getByRole("button", { name: "Snapping…" }).click();
+	const popover = page.locator("[data-slot=popover-content]");
+	await expect(popover).toBeVisible();
+	await expect(page.locator("main [data-slot=popover-content]")).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Draw point" }).hover();
+	await expect(page.locator("main [data-slot=tooltip-content]")).toBeVisible();
+});

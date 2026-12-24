@@ -2331,3 +2331,11 @@ Asked 2026-12-24: the items still open in plan.md and the audit reports.
 then `name`, then `ref`. The viewer's `Editor` passes the UI language (`nameLocale`), so map
 labels, the places list and the feature card's title follow it where mapped; the editor keeps
 `name`, the tag being edited.
+
+### R7.6: Popovers inside a landmark — S — done
+
+`AppPage` sets bits-ui's `defaultPortalTo` (`BitsConfig`) to a `div` at the end of `main`, so
+menus, popovers (the snapping menu), tooltips and dialogs open inside the main landmark instead
+of loose in `body` (axe's moderate `region`, left from A). They are placed with fixed
+positions, so nothing moves on screen. Components rendered alone (component tests) still use
+`body`.

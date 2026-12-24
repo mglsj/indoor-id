@@ -12,6 +12,7 @@
 	import Search from "@lucide/svelte/icons/search";
 	import Sun from "@lucide/svelte/icons/sun";
 	import X from "@lucide/svelte/icons/x";
+	import { BitsConfig } from "bits-ui";
 	import { mode, toggleMode } from "mode-watcher";
 	import type { Snippet } from "svelte";
 	import * as Alert from "#lib/components/shadcn/alert/index.ts";
@@ -77,6 +78,9 @@
 		event.preventDefault();
 		void goto(`${resolve(target)}${location.hash}`);
 	}
+
+	/** Where menus, popovers and tooltips open: inside `main` (R7.6). */
+	const PORTALS = "app-portals";
 </script>
 
 {#snippet link(
@@ -109,188 +113,193 @@
 	<title>{title}</title>
 </svelte:head>
 
-<div class="flex h-full flex-col">
-	{@render header.skips?.()}
-	<!-- Fits a phone (A.7): below `sm` no version, the pages and Licenses in a menu, the search
+<!-- Menus, popovers and tooltips open inside the main landmark, not loose in the body (R7.6:
+     axe's "region"); they are placed with fixed positions, so the move changes nothing seen. -->
+<BitsConfig defaultPortalTo="#{PORTALS}">
+	<div class="flex h-full flex-col">
+		{@render header.skips?.()}
+		<!-- Fits a phone (A.7): below `sm` no version, the pages and Licenses in a menu, the search
 	     behind an icon. -->
-	<header
-		class="relative flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4"
-	>
-		<!-- The app's name; the help page's own heading is its h1 (A.6). -->
-		<svelte:element
-			this={page === "help" ? "p" : "h1"}
-			class="text-base font-semibold"
-			>IndoorID</svelte:element
+		<header
+			class="relative flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4"
 		>
-		<span class="hidden text-xs text-muted-foreground sm:inline"
-			>{__APP_VERSION__}
-			· {__GIT_HASH__}</span
-		>
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="ghost"
-						size="sm"
-						class="sm:hidden"
-						aria-label={t(msg("nav_pages"))}
-					>
-						{t(PAGE_NAMES[page])}
-						<ChevronDown data-icon="inline-end" />
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start">
-				{#each [
-					["/", "edit"],
-					["/view", "view"],
-					["/help", "help"],
-				] as const as [target, name] (name)}
+			<!-- The app's name; the help page's own heading is its h1 (A.6). -->
+			<svelte:element
+				this={page === "help" ? "p" : "h1"}
+				class="text-base font-semibold"
+				>IndoorID</svelte:element
+			>
+			<span class="hidden text-xs text-muted-foreground sm:inline"
+				>{__APP_VERSION__}
+				· {__GIT_HASH__}</span
+			>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="ghost"
+							size="sm"
+							class="sm:hidden"
+							aria-label={t(msg("nav_pages"))}
+						>
+							{t(PAGE_NAMES[page])}
+							<ChevronDown data-icon="inline-end" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start">
+					{#each [
+						["/", "edit"],
+						["/view", "view"],
+						["/help", "help"],
+					] as const as [target, name] (name)}
+						<DropdownMenu.Item
+							onSelect={() => void goto(`${resolve(target)}${location.hash}`)}
+							aria-current={page === name ? "page" : undefined}
+							>{t(PAGE_NAMES[name])}</DropdownMenu.Item
+						>
+					{/each}
+					<DropdownMenu.Separator />
 					<DropdownMenu.Item
-						onSelect={() => void goto(`${resolve(target)}${location.hash}`)}
-						aria-current={page === name ? "page" : undefined}
-						>{t(PAGE_NAMES[name])}</DropdownMenu.Item
+						onSelect={() => window.open("./licenses.md", "_blank", "noopener")}
+						>{t(msg("nav_licenses"))}</DropdownMenu.Item
 					>
-				{/each}
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item
-					onSelect={() => window.open("./licenses.md", "_blank", "noopener")}
-					>{t(msg("nav_licenses"))}</DropdownMenu.Item
-				>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		<nav
-			class="hidden items-center gap-1 sm:flex"
-			aria-label={t(msg("nav_pages"))}
-		>
-			{@render link(
-				"/",
-				page === "edit",
-				t(msg("nav_edit")),
-				t(msg("nav_edit_title")),
-			)}
-			{@render link(
-				"/view",
-				page === "view",
-				t(msg("nav_view")),
-				t(msg("nav_view_title")),
-			)}
-			{@render link(
-				"/help",
-				page === "help",
-				t(msg("nav_help")),
-				t(msg("nav_help_title")),
-			)}
-		</nav>
-		{@render header.crumb?.()}
-		{#if header.search}
-			<Button
-				variant="ghost"
-				size="icon-sm"
-				class="sm:hidden"
-				aria-label={t(msg("search_open"))}
-				aria-expanded={searchOpen}
-				onclick={() => (searchOpen = true)}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<nav
+				class="hidden items-center gap-1 sm:flex"
+				aria-label={t(msg("nav_pages"))}
 			>
-				<Search />
-			</Button>
-			<!-- One search box: over the whole header on a phone once opened. -->
-			<div
-				class={[
-					"min-w-0 shrink sm:block sm:w-72",
-					searchOpen
-						? "max-sm:absolute max-sm:inset-0 max-sm:z-50 max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:bg-background max-sm:px-2"
-						: "max-sm:hidden",
-				]}
-			>
-				{@render header.search()}
+				{@render link(
+					"/",
+					page === "edit",
+					t(msg("nav_edit")),
+					t(msg("nav_edit_title")),
+				)}
+				{@render link(
+					"/view",
+					page === "view",
+					t(msg("nav_view")),
+					t(msg("nav_view_title")),
+				)}
+				{@render link(
+					"/help",
+					page === "help",
+					t(msg("nav_help")),
+					t(msg("nav_help_title")),
+				)}
+			</nav>
+			{@render header.crumb?.()}
+			{#if header.search}
 				<Button
 					variant="ghost"
 					size="icon-sm"
 					class="sm:hidden"
-					aria-label={t(msg("search_close"))}
-					onclick={() => (searchOpen = false)}
+					aria-label={t(msg("search_open"))}
+					aria-expanded={searchOpen}
+					onclick={() => (searchOpen = true)}
 				>
-					<X />
+					<Search />
 				</Button>
-			</div>
-		{/if}
-		<div class="ml-auto flex items-center gap-2">
-			{@render header.actions?.()}
-		</div>
-		<!-- The licenses of IndoorID and of what it ships, written by the build (vite.config.ts);
-		     relative, as the app may be served from a subfolder (pages have no trailing slash, so
-		     it is the same file from `/view`). -->
-		<a
-			class="hidden text-xs text-muted-foreground underline-offset-2 hover:underline sm:inline"
-			href="./licenses.md"
-			target="_blank"
-			rel="noopener"
-			>{t(msg("nav_licenses"))}</a
-		>
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
+				<!-- One search box: over the whole header on a phone once opened. -->
+				<div
+					class={[
+						"min-w-0 shrink sm:block sm:w-72",
+						searchOpen
+							? "max-sm:absolute max-sm:inset-0 max-sm:z-50 max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:bg-background max-sm:px-2"
+							: "max-sm:hidden",
+					]}
+				>
+					{@render header.search()}
 					<Button
-						{...props}
 						variant="ghost"
 						size="icon-sm"
-						aria-label={t(msg("language_choose"))}
-						title={t(msg("language_choose"))}
+						class="sm:hidden"
+						aria-label={t(msg("search_close"))}
+						onclick={() => (searchOpen = false)}
 					>
-						<Languages />
+						<X />
 					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end">
-				<DropdownMenu.RadioGroup
-					value={currentLocale()}
-					onValueChange={(value) => chooseLocale(value as Locale)}
-				>
-					{#each languages as { locale, name } (locale)}
-						<DropdownMenu.RadioItem value={locale} lang={locale}
-							>{name}</DropdownMenu.RadioItem
-						>
-					{/each}
-				</DropdownMenu.RadioGroup>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			aria-label={label}
-			title={label}
-			onclick={toggleMode}
-		>
-			{#if dark}
-				<Sun />
-			{:else}
-				<Moon />
+				</div>
 			{/if}
-		</Button>
-		<!-- The OSM login, last at the right (sign in, or the user's picture and menu). -->
-		{#if appSession.current}
-			<AccountMenu session={appSession.current} />
-		{/if}
-	</header>
+			<div class="ml-auto flex items-center gap-2">
+				{@render header.actions?.()}
+			</div>
+			<!-- The licenses of IndoorID and of what it ships, written by the build (vite.config.ts);
+		     relative, as the app may be served from a subfolder (pages have no trailing slash, so
+		     it is the same file from `/view`). -->
+			<a
+				class="hidden text-xs text-muted-foreground underline-offset-2 hover:underline sm:inline"
+				href="./licenses.md"
+				target="_blank"
+				rel="noopener"
+				>{t(msg("nav_licenses"))}</a
+			>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="ghost"
+							size="icon-sm"
+							aria-label={t(msg("language_choose"))}
+							title={t(msg("language_choose"))}
+						>
+							<Languages />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					<DropdownMenu.RadioGroup
+						value={currentLocale()}
+						onValueChange={(value) => chooseLocale(value as Locale)}
+					>
+						{#each languages as { locale, name } (locale)}
+							<DropdownMenu.RadioItem value={locale} lang={locale}
+								>{name}</DropdownMenu.RadioItem
+							>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label={label}
+				title={label}
+				onclick={toggleMode}
+			>
+				{#if dark}
+					<Sun />
+				{:else}
+					<Moon />
+				{/if}
+			</Button>
+			<!-- The OSM login, last at the right (sign in, or the user's picture and menu). -->
+			{#if appSession.current}
+				<AccountMenu session={appSession.current} />
+			{/if}
+		</header>
 
-	<main class="relative min-h-0 flex-1">
-		{#await configPromise}
-			<div class="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-				<Spinner />
-				{t(msg("app_loading"))}
-			</div>
-		{:then config}
-			{@render children(config)}
-		{:catch error}
-			<div class="p-4">
-				<Alert.Root variant="destructive" class="max-w-lg">
-					<CircleAlert />
-					<Alert.Title>{t(msg("app_start_failed"))}</Alert.Title>
-					<Alert.Description>{error.message}</Alert.Description>
-				</Alert.Root>
-			</div>
-		{/await}
-	</main>
-</div>
+		<main class="relative min-h-0 flex-1">
+			{#await configPromise}
+				<div class="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+					<Spinner />
+					{t(msg("app_loading"))}
+				</div>
+			{:then config}
+				{@render children(config)}
+			{:catch error}
+				<div class="p-4">
+					<Alert.Root variant="destructive" class="max-w-lg">
+						<CircleAlert />
+						<Alert.Title>{t(msg("app_start_failed"))}</Alert.Title>
+						<Alert.Description>{error.message}</Alert.Description>
+					</Alert.Root>
+				</div>
+			{/await}
+			<div id={PORTALS}></div>
+		</main>
+	</div>
+</BitsConfig>

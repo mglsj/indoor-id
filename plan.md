@@ -53,7 +53,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | P6     | Parity and polish                          | Done           |
 | A      | Accessibility and layout (Nov. audit)      | Done           |
 | R6     | Fixes from the 2026-11-25 code audit       | Done           |
-| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.5 done |
+| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.6 done |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later          |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -224,8 +224,8 @@ levels, `man_made=tactile_paving`, `units_enclosure`).
 ### A: Accessibility and layout, from the 2026-11-24 audit — M–L (A.1–A.7) — done
 
 Done ✅ (2026-11-25, PRs #60–#63, #65, #66 and A.7's); see "A" in
-[docs/history.md](docs/history.md). Left for later: popovers (the snapping menu) still render
-outside a landmark (axe's moderate `region`), and the editor itself stays desktop only.
+[docs/history.md](docs/history.md). Popovers outside a landmark were fixed in R7.6; the editor
+itself stays desktop only.
 
 ### R6: Fixes from the 2026-11-25 code audit — M–L (R6.1–R6.5) — done
 
@@ -300,7 +300,7 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
   [docs/history.md](docs/history.md).
 - ~~**R7.4, drawing**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
 - ~~**R7.5, viewer**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
-- **R7.6, accessibility:** popovers (the snapping menu) inside a landmark.
+- ~~**R7.6, accessibility**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
 - **R7.7, PDF imports timing out on CI**, root-caused.
 - **R7.8, major upgrades:** osm-auth 4, tailwind-variants 4 and TypeScript 7, each once its
   tooling allows. Playwright 1.65 waits for the cloud sessions' browser (still 1.63).
