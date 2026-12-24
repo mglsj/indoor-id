@@ -53,7 +53,7 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | P6     | Parity and polish                          | Done           |
 | A      | Accessibility and layout (Nov. audit)      | Done           |
 | R6     | Fixes from the 2026-11-25 code audit       | Done           |
-| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.4 done |
+| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1–R7.5 done |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later          |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -249,7 +249,7 @@ report's). One PR per slice, each with a test that fails before the fix.
   M3: `indoor=*` decides before `room=*` (`indoor=area` + `room=toilets` is a space). L2:
   `building=no` is no building, the sub-preset test needs a `/`, `matchScore` has iD's
   `addTags` bonus and `searchable` penalty, country-only presets are left out at build time
-  (3), and door widths read `0,9`, `3'6"` and `36"`. `name:<locale>` labels stay for later.
+  (3), and door widths read `0,9`, `3'6"` and `36"`. `name:<locale>` labels came in R7.5.
 - ~~**R6.3, performance**~~: done ✅ (2026-11-25). M4: `ModeManager` handles a hover (and
   `onpointer`, the labels hidden near the pointer) once a frame, at the last position, as drags
   were. M5: the selection, hover and drawing outlines come from `MARK_SOURCE`, which holds only
@@ -299,7 +299,7 @@ audit reports, outside 3D and what was dropped or not done on purpose. One PR pe
 - ~~**R7.3, uploads and checks**~~: done ✅ (2026-12-24); see "R7" in
   [docs/history.md](docs/history.md).
 - ~~**R7.4, drawing**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
-- **R7.5, viewer:** `name:<locale>` labels in the UI's language.
+- ~~**R7.5, viewer**~~: done ✅ (2026-12-24); see "R7" in [docs/history.md](docs/history.md).
 - **R7.6, accessibility:** popovers (the snapping menu) inside a landmark.
 - **R7.7, PDF imports timing out on CI**, root-caused.
 - **R7.8, major upgrades:** osm-auth 4, tailwind-variants 4 and TypeScript 7, each once its

@@ -259,9 +259,18 @@ export function trackGauge(tags: Tags): number | null {
 	return mm / 1000;
 }
 
-/** Text shown on the map: the name, or else the ref (e.g. a room number). */
-export function labelFor(tags: Tags): string | null {
-	return tags.name ?? tags.ref ?? null;
+/**
+ * Text shown on the map: the name (in `locale` when given and mapped, `name:fr`: the viewer's,
+ * R7.5), or else the ref (e.g. a room number).
+ */
+export function labelFor(tags: Tags, locale?: string): string | null {
+	return (
+		(locale &&
+			(tags[`name:${locale}`] ?? tags[`name:${locale.split("-")[0]}`])) ||
+		tags.name ||
+		tags.ref ||
+		null
+	);
 }
 
 /**

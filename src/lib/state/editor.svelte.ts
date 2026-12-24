@@ -42,6 +42,8 @@ export interface EditorOptions {
 	readonly loader?: DataSyncOptions["loader"];
 	/** What each upload changed on the server. */
 	readonly onupload?: DataSyncOptions["onupload"];
+	/** Map labels in this language where mapped (the viewer's UI language, R7.5). */
+	readonly nameLocale?: string;
 }
 
 export class Editor {
@@ -95,6 +97,7 @@ export class Editor {
 		schedule,
 		loader,
 		onupload,
+		nameLocale,
 	}: EditorOptions) {
 		this.catalog = catalog instanceof Catalog ? catalog : new Catalog(catalog);
 		const store = new FeatureStore();
@@ -102,6 +105,7 @@ export class Editor {
 			store.update(this.graph, {
 				icons: AVAILABLE_ICONS,
 				presets: this.catalog.presets ?? undefined,
+				...(nameLocale && { locale: nameLocale }),
 			}),
 		);
 		this.inside = $derived(

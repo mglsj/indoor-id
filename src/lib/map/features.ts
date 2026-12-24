@@ -67,6 +67,8 @@ export interface BuildOptions {
 	readonly icons?: ReadonlySet<string>;
 	/** Presets, whose icons the map shows when it has them. */
 	readonly presets?: Pick<PresetIndex, "match">;
+	/** Labels in this language where mapped (`name:<locale>`; the viewer's, R7.5). */
+	readonly locale?: string;
 }
 
 export function buildFeatures(
@@ -105,12 +107,18 @@ export function listedLevels(draft: FeatureDraft): Levels | null {
 export function draftOf(
 	graph: Graph,
 	entity: Entity,
-	{ icons = NO_ICONS, presets }: BuildOptions,
+	{ icons = NO_ICONS, presets, locale }: BuildOptions,
 ): FeatureDraft | null {
 	const geometry = geometryOf(graph, entity);
 	if (!geometry) return null;
 	const preset = presets?.match(entity.tags, entityGeometry(graph, entity));
-	const drawing = drawingProperties(entity.tags, geometry, icons, preset);
+	const drawing = drawingProperties(
+		entity.tags,
+		geometry,
+		icons,
+		preset,
+		locale,
+	);
 	if (drawing["@kind"] === "poi" && isGateInFence(graph, entity)) {
 		drawing["@kind"] = "door";
 	}
@@ -208,13 +216,14 @@ function drawingProperties(
 	geometry: Geometry,
 	icons: ReadonlySet<string>,
 	preset: Preset | undefined,
+	locale?: string,
 ): Record<string, string> {
 	const type = geometry.type as GeometryType;
 	const kind = classify(tags, type);
 	const props: Record<string, string> = { "@kind": kind };
 	const icon = iconFor(tags, icons, preset);
 	if (icon) props["@icon"] = icon;
-	const label = labelFor(tags);
+	const label = labelFor(tags, locale);
 	if (label) props["@label"] = label;
 	const entrance = type === "Point" ? entranceLabel(tags) : null;
 	if (entrance) props["@entrance"] = entrance;

@@ -17,7 +17,7 @@
 	import { isForMap } from "#lib/edit/keys.ts";
 	import { ModeManager } from "#lib/edit/mode-manager.ts";
 	import { viewMode } from "#lib/edit/modes/view.ts";
-	import { msg, t } from "#lib/i18n/messages.ts";
+	import { currentLanguage, msg, t } from "#lib/i18n/messages.ts";
 	import {
 		defaultNumbering,
 		type FloorNumbering,
@@ -63,6 +63,8 @@
 			minZoom: dataZoom,
 			// An Overpass error says nothing about the area's size: never split tiles.
 			loader: { zoom: TILE_ZOOM, concurrency: 2, tooLarge: () => false },
+			// Names in the reader's language where mapped (R7.5); the editor shows `name`.
+			nameLocale: currentLanguage(),
 		});
 		const discovery = new Discovery({
 			load: (bbox) => overpass.indoorCentres(bbox),

@@ -2324,3 +2324,10 @@ Asked 2026-12-24: the items still open in plan.md and the audit reports.
   the data is drawn faintly in violet under the shown level (`IndoorMap.setGhostLevel`,
   `GHOST_LAYER`), as JOSM's level filter shows two levels for a flight of stairs. Its nodes
   aren't snapped to: features on different levels shouldn't share nodes.
+
+### R7.5: Viewer labels in the reader's language — S — done
+
+`labelFor(tags, locale)` prefers `name:<locale>` (or its base language, `fr` for `fr-CA`),
+then `name`, then `ref`. The viewer's `Editor` passes the UI language (`nameLocale`), so map
+labels, the places list and the feature card's title follow it where mapped; the editor keeps
+`name`, the tag being edited.

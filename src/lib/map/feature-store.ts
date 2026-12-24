@@ -189,7 +189,8 @@ export class FeatureStore {
 		const full =
 			!previous ||
 			options.presets !== this.#options.presets ||
-			options.icons !== this.#options.icons;
+			options.icons !== this.#options.icons ||
+			options.locale !== this.#options.locale;
 		this.#graph = graph;
 		this.#options = options;
 		const changed = full ? null : graph.changedSince(previous);
