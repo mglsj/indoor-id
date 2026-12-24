@@ -412,11 +412,17 @@ function multipolygon(graph: Graph, relation: Relation): MultiPolygon | null {
 	const outers = ringsOf("outer");
 	if (outers.length === 0) return null;
 	const polygons: Position[][][] = outers.map((outer) => [outer]);
+	// An inner ring goes in the outer holding most of its nodes: a node on the outer itself
+	// (an inner touching it) can test either way, so one node can't decide.
 	for (const inner of ringsOf("inner")) {
-		const point = inner[0];
-		const container =
-			polygons.find((p) => point && p[0] && pointInRing(point, p[0])) ??
-			polygons[0];
+		let container = polygons[0];
+		let most = 0;
+		for (const polygon of polygons) {
+			const outer = polygon[0];
+			if (!outer) continue;
+			const count = inner.filter((point) => pointInRing(point, outer)).length;
+			if (count > most) [container, most] = [polygon, count];
+		}
 		container?.push(inner);
 	}
 	return { type: "MultiPolygon", coordinates: polygons };

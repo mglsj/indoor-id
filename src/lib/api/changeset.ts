@@ -1,8 +1,6 @@
 /** Tags describing a changeset. See https://wiki.openstreetmap.org/wiki/Changeset#Tags_on_changesets */
 import type { Tags } from "#lib/osm/tags.ts";
-
-/** OSM rejects longer tag values. */
-const MAX_LENGTH = 255;
+import { cleanValue } from "#lib/presets/text.ts";
 
 /** OSM refuses a changeset with more changes (`changesets.maximum_elements`). */
 export const MAX_CHANGESET_CHANGES = 10_000;
@@ -23,8 +21,9 @@ export interface ChangesetDescription {
 export function changesetTags(description: ChangesetDescription): Tags {
 	const tags: Record<string, string> = {};
 	const set = (key: string, value: string | undefined) => {
-		const v = value?.trim();
-		if (v) tags[key] = v.slice(0, MAX_LENGTH);
+		// Cut to the 255 characters OSM accepts, by code point: never half an emoji.
+		const v = value === undefined ? "" : cleanValue(value);
+		if (v) tags[key] = v;
 	};
 	set("comment", description.comment);
 	const custom = description.floorPlans ?? false;

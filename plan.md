@@ -52,7 +52,8 @@ is credited as a source; its code is at commit `cd1e955` (`git show cd1e955:<pat
 | W4     | Conventions from the 2026-11-26 audit      | Done         |
 | P6     | Parity and polish                          | Done         |
 | A      | Accessibility and layout (Nov. audit)      | Done         |
-| R6     | Fixes from the 2026-11-25 code audit       | R6.4 open    |
+| R6     | Fixes from the 2026-11-25 code audit       | Done         |
+| R7     | What was left, 2026-12-24 (R7.1–R7.8)      | R7.1 done    |
 | 3D     | 3D floors (3D.1, 3D.3, 3D.2)               | Later        |
 
 Finished phases (what was built, measured and decided) are in [docs/history.md](docs/history.md).
@@ -227,7 +228,7 @@ Done ✅ (2026-11-25, PRs #60–#63, #65, #66 and A.7's); see "A" in
 [docs/history.md](docs/history.md). Left for later: popovers (the snapping menu) still render
 outside a landmark (axe's moderate `region`), and the editor itself stays desktop only.
 
-### R6: Fixes from the 2026-11-25 code audit — M–L (R6.1–R6.5) — R6.1–R6.3 and R6.5 done, R6.4 under way
+### R6: Fixes from the 2026-11-25 code audit — M–L (R6.1–R6.5) — done
 
 From the code audit of `master` at `ba63562`, in
 [docs/code-audit-2026-11-25.md](docs/code-audit-2026-11-25.md) (item ids below are the
@@ -287,6 +288,26 @@ report's). One PR per slice, each with a test that fails before the fix.
   in its own PR.
 
 Open questions in the report (section 5) are asked before R6.1 and R6.4 start.
+
+### R7: What was left — M (R7.1–R7.8)
+
+Asked 2026-12-24 ("complete whatever is left"): the items still open in this plan and the
+audit reports, outside 3D and what was dropped or not done on purpose. One PR per slice.
+
+- ~~**R7.1, the code audit's small nits (L3)**~~: done ✅ (2026-12-24); see "R7" in
+  [docs/history.md](docs/history.md).
+- **R7.2, performance:** level counts kept per level in `FeatureStore` and area bands from
+  the index instead of a scan on every edit; the floor plan tools loaded on demand.
+- **R7.3, uploads and checks:** a warning after a restore whose edits are based on versions
+  older than the server's, re-downloading the area after a merge, a wall line drawn over a
+  wall area, and the pre-upload check run in the background.
+- **R7.4, drawing:** the level above shown while drawing a flight of stairs, and the point
+  tool making a window on a wall.
+- **R7.5, viewer:** `name:<locale>` labels in the UI's language.
+- **R7.6, accessibility:** popovers (the snapping menu) inside a landmark.
+- **R7.7, PDF imports timing out on CI**, root-caused.
+- **R7.8, major upgrades:** osm-auth 4, tailwind-variants 4 and TypeScript 7, each once its
+  tooling allows. Playwright 1.65 waits for the cloud sessions' browser (still 1.63).
 
 ## Later: 3D
 

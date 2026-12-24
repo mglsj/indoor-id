@@ -67,6 +67,21 @@ export function formatCombo(combo: string, mac: boolean): string {
 	return [...parts.map((m) => (m === "Mod" ? "Ctrl" : m)), name].join("+");
 }
 
+/**
+ * Keys whose auto-repeat means something on the map: stepping (undo, redo, nudging, levels,
+ * zoom, removing the last corner) and values typed while drawing. Any other key held down
+ * would run its tool or operation again at each repeat.
+ */
+const REPEATING =
+	/^(?:Backspace|Delete|Arrow(?:Up|Down|Left|Right)|Page(?:Up|Down)|[-+=zy0-9.,'"])$/i;
+
+/** Whether a key press is one to act on: not the auto-repeat of a key that toggles or runs once. */
+export function actsOnRepeat(
+	event: KeyPress & Pick<KeyboardEvent, "repeat">,
+): boolean {
+	return !event.repeat || REPEATING.test(event.key);
+}
+
 /** Whether keys typed now go to a text field (its own shortcuts win). */
 export function isTyping(target: EventTarget | null): boolean {
 	const element = target as Element | null;

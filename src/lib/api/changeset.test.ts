@@ -71,4 +71,13 @@ describe("changesetTags", () => {
 		});
 		expect(tags.comment).toHaveLength(255);
 	});
+
+	it("counts characters, not UTF-16 units, and never splits an emoji", () => {
+		const tags = changesetTags({
+			comment: `${"x".repeat(254)}🏢🏢`,
+			imagery: [],
+			reviewRequested: false,
+		});
+		expect(tags.comment).toBe(`${"x".repeat(254)}🏢`);
+	});
 });

@@ -328,7 +328,12 @@
 		level = view.level;
 		if (view.building) enterFromUrl(view.building);
 		else editor.scope.leave();
-		map?.jumpTo({ center: [view.lon, view.lat], zoom: view.zoom });
+		map?.jumpTo({
+			center: [view.lon, view.lat],
+			zoom: view.zoom,
+			bearing: view.bearing ?? 0,
+			pitch: view.pitch ?? 0,
+		});
 	}
 
 	const statusMessage = $derived.by(() => {

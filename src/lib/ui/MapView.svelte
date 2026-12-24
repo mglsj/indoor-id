@@ -72,6 +72,8 @@
 					style: styleUrl,
 					center: [initialCamera.lon, initialCamera.lat],
 					zoom: initialCamera.zoom,
+					bearing: initialCamera.bearing ?? 0,
+					pitch: initialCamera.pitch ?? 0,
 					maxZoom: MAX_ZOOM,
 					attributionControl: { compact: true },
 				});
@@ -103,7 +105,13 @@
 
 			const notify = () => {
 				const center = instance.getCenter();
-				camera = { zoom: instance.getZoom(), lat: center.lat, lon: center.lng };
+				camera = {
+					zoom: instance.getZoom(),
+					lat: center.lat,
+					lon: center.lng,
+					bearing: instance.getBearing(),
+					pitch: instance.getPitch(),
+				};
 				onmove?.(camera);
 			};
 			instance.on("load", notify);

@@ -157,14 +157,22 @@ export class OsmApi {
 			}
 		}
 
-		const changesetId = Number(
-			await this.#request(
-				"PUT",
-				"/changeset/create",
-				this.#changesetXml(changesetTags),
-				token,
-			),
+		const created = await this.#request(
+			"PUT",
+			"/changeset/create",
+			this.#changesetXml(changesetTags),
+			token,
 		);
+		// A proxy or captive portal can answer 200 with a page of its own.
+		const changesetId = /^\s*\d+\s*$/.test(created)
+			? Number(created)
+			: Number.NaN;
+		if (!Number.isSafeInteger(changesetId) || changesetId <= 0) {
+			throw new OsmApiError(
+				`The server answered the new changeset with "${created.slice(0, 80)}", not its id`,
+				"other",
+			);
+		}
 		try {
 			const diffResult = await this.#request(
 				"POST",

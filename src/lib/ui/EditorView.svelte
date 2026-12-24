@@ -33,6 +33,7 @@
 	import { featureDrag, nodesOf } from "#lib/edit/feature-drag.ts";
 	import { type MapAction, mapKeyFor } from "#lib/edit/keymap.ts";
 	import {
+		actsOnRepeat,
 		formatCombo,
 		isForMap,
 		isMac,
@@ -1632,6 +1633,11 @@
 			// Behind a dialog, the browser's own undo would still undo typing in a field.
 			if (shortcut && !event.defaultPrevented && !isTyping(event.target))
 				event.preventDefault();
+			return;
+		}
+		// A tool or operation key held down runs once, not at each auto-repeat.
+		if (!actsOnRepeat(event)) {
+			if (shortcut) event.preventDefault();
 			return;
 		}
 		if (modes?.key(event)) {

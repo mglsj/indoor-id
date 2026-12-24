@@ -60,9 +60,31 @@ describe("parseHash", () => {
 	});
 });
 
+describe("bearing and pitch", () => {
+	it("reads them after the building, in either order", () => {
+		expect(parseHash("#19/1/2/0&pitch=30&building=w5&bearing=-90")).toEqual({
+			zoom: 19,
+			lat: 1,
+			lon: 2,
+			level: 0,
+			building: "w5",
+			bearing: -90,
+			pitch: 30,
+		});
+	});
+
+	it("ignores values that aren't numbers or out of range", () => {
+		const view = parseHash("#19/1/2/0&bearing=north&pitch=120");
+		expect(view?.bearing).toBeUndefined();
+		expect(view?.pitch).toBeUndefined();
+	});
+});
+
 describe("coordinatePrecision", () => {
-	it("gives roughly pixel precision", () => {
-		expect(coordinatePrecision(0)).toBe(0);
+	it("gives roughly pixel precision on MapLibre's 512 px tiles", () => {
+		// One pixel at zoom 0 is 360° / 512 = 0.7°; at zoom 17, 5.4e-6°.
+		expect(coordinatePrecision(0)).toBe(1);
+		expect(coordinatePrecision(17)).toBe(6);
 		expect(coordinatePrecision(2)).toBe(1);
 		expect(coordinatePrecision(18)).toBe(6);
 		expect(coordinatePrecision(22)).toBe(7);
@@ -80,6 +102,25 @@ describe("formatHash", () => {
 		expect(
 			formatHash({ zoom: 18, lat: 48.1234567891, lon: -1.5, level: 0 }),
 		).toBe("#18/48.123457/-1.5/0");
+	});
+
+	it("keeps a rotated or tilted view, rounded to a degree", () => {
+		const hash = formatHash({
+			zoom: 19,
+			lat: 1,
+			lon: 2,
+			level: 0,
+			bearing: 32.4,
+			pitch: 40.6,
+		});
+		expect(hash).toBe("#19/1/2/0&bearing=32&pitch=41");
+		expect(parseHash(hash)).toMatchObject({ bearing: 32, pitch: 41 });
+	});
+
+	it("leaves out a bearing and pitch of 0", () => {
+		expect(
+			formatHash({ zoom: 19, lat: 1, lon: 2, level: 0, bearing: 0, pitch: 0 }),
+		).toBe("#19/1/2/0");
 	});
 
 	it("rounds fractional zooms to 2 decimals", () => {

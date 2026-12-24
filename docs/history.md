@@ -2267,3 +2267,20 @@ Dropped on 2026-11-25 ✔: the command palette, the status bar, vertex and label
 floor plan tint, basemap dimming, UI density, a high-contrast mode (A.1 covers it), recent tags,
 the first-run tour, saved views per building, the undo history list, default units from the
 map's country.
+
+## R7: What was left (December 2026)
+
+Asked 2026-12-24: the items still open in plan.md and the audit reports.
+
+### R7.1: The code audit's small nits (L3) — S — done
+
+- Changeset tags are cut to 255 characters by code point (`cleanValue`), never half an emoji.
+- A changeset id that isn't a number (a proxy or portal answering 200 with a page) stops the
+  upload before anything is sent, as an `other` error.
+- The hash's coordinate precision counts MapLibre's 512 px tiles (one decimal more at some
+  zooms), and a turned or tilted map keeps its view in the link: `&bearing=30&pitch=40`,
+  rounded to a degree, left out when 0.
+- A multipolygon's inner ring goes in the outer holding most of its nodes, not the outer
+  around its first node, which can sit on the outer itself.
+- A tool or operation key held down runs once (`actsOnRepeat` in `edit/keys.ts`); undo, redo,
+  nudges, level steps, zoom, Backspace and typed values still repeat.
